@@ -1,7 +1,7 @@
 "use client";
 
 import { Switch } from "@base-ui/react/switch";
-import { BedIcon, BuildingsIcon, CheckIcon, DoorOpenIcon, InfoIcon, type Icon } from "@phosphor-icons/react";
+import { BedIcon, BuildingsIcon, CheckIcon, DoorOpenIcon, InfoIcon, XIcon, type Icon } from "@phosphor-icons/react";
 import { useId } from "react";
 import { cn } from "@/lib/cn";
 import { EMPTY_FILTERS, countActiveFilters, type CommuteMode, type Filters } from "@/lib/listings/query";
@@ -217,6 +217,24 @@ export function FiltersPanel({
         </button>
       </div>
 
+      {filters.keywords && filters.keywords.length > 0 && (
+        <Section title="Ad mentions" hint="From your typed search: each home's ad has to mention these.">
+          <div className="flex flex-wrap gap-1.5">
+            {filters.keywords.map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-label={`Remove “${k.split("|")[0]}”`}
+                onClick={() => set("keywords", filters.keywords!.filter((x) => x !== k))}
+                className="press inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-ctl)] bg-accent-soft pr-2.5 pl-3.5 text-[13px] font-semibold text-accent-ink shadow-[inset_0_0_0_1.5px_var(--color-accent)]"
+              >
+                {k.split("|")[0]}
+                <XIcon size={13} weight="bold" />
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
 
       <Section title="Type">
         <div className="flex flex-wrap gap-1.5">

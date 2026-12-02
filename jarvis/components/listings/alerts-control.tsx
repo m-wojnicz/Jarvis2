@@ -60,7 +60,7 @@ export function AlertsControl({ enabled }: { enabled: boolean }) {
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
         aria-label={on ? "Alerts for new matches (on)" : "Alerts for new matches"}
-        className="press hidden h-11 items-center gap-2 rounded-[var(--radius-ctl)] px-3.5 text-[14px] font-semibold transition-colors hover:bg-hover data-[popup-open]:bg-hover sm:flex"
+        className="press hidden h-10 items-center gap-2 rounded-[var(--radius-ctl)] px-3 text-[14px] font-semibold transition-colors hover:bg-hover data-[popup-open]:bg-hover sm:flex"
       >
         {on ? <BellRingingIcon size={18} weight="fill" /> : <BellIcon size={18} />}
         <span className="hidden xl:inline">Alerts</span>

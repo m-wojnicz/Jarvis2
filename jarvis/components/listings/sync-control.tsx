@@ -85,7 +85,7 @@ export function SyncControl({ config }: { config: SyncConfig | null }) {
     >
       <Popover.Trigger
         aria-label={`Your devices (${label(status.phase)})`}
-        className="press relative flex h-11 items-center gap-2 rounded-[var(--radius-ctl)] px-3 text-[14px] font-semibold transition-colors duration-150 hover:bg-hover data-[popup-open]:bg-hover"
+        className="press relative flex h-10 items-center gap-2 rounded-[var(--radius-ctl)] px-3 text-[14px] font-semibold transition-colors duration-150 hover:bg-hover data-[popup-open]:bg-hover"
       >
         <DevicesIcon size={18} />
         <span className="hidden xl:inline">Devices</span>

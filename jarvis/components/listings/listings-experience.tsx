@@ -20,6 +20,7 @@ import { formatRelative } from "@/lib/listings/format";
 import { viewListing, type ListingView } from "@/lib/listings/match";
 import { EMPTY_FILTERS, countActiveFilters, passesFilters, sortViews, type Filters, type SortKey } from "@/lib/listings/query";
 import { median } from "@/lib/listings/scores";
+import { adVocabulary, applySmartQuery, type SmartQuery } from "@/lib/listings/smart-search";
 import type { Listing, SearchCriteria } from "@/lib/listings/types";
 import { usePersisted, usePersistedSet } from "@/lib/persist";
 import type { SyncConfig } from "@/lib/sync";
@@ -29,7 +30,8 @@ import { decodeWithin, runTransition } from "@/lib/view-transition";
 import { FiltersPanel } from "./filters-panel";
 import { ListingCard } from "./listing-card";
 import { ListingDetail } from "./listing-detail";
-import { MobileSearch, SearchPill } from "./search";
+import { MobileSearch, SearchChips } from "./search";
+import { SmartSearch } from "./smart-search";
 import { TriageHint, useTriage } from "./triage";
 import { SyncControl } from "./sync-control";
 import { AlertsControl } from "./alerts-control";
@@ -39,11 +41,31 @@ const APP_ROOT_ID = "listings-app";
 const EMPTY_RECORD: Record<string, string> = {};
 const EMPTY_CHECKS: Record<string, string[]> = {};
 const FILTERS_ID = "listing-filters";
+const EMPTY_TYPED = { text: "", sig: "" };
+const searchSig = (criteria: SearchCriteria, filters: Filters, sort: SortKey) => JSON.stringify([criteria, filters, sort]);
 
 const ListingMap = dynamic(() => import("./listing-map"), {
   ssr: false,
   loading: () => <div className="h-full w-full bg-[#f4f4f2]" />,
 });
+
+/** A value to apply later: queue the newest, flush applies it once (later flushes are no-ops). */
+function useLatest<T>(set: (value: T) => void) {
+  const pending = useRef<{ value: T } | null>(null);
+  return useMemo(
+    () => ({
+      queue: (value: T) => {
+        pending.current = { value };
+      },
+      flush: () => {
+        const p = pending.current;
+        pending.current = null;
+        if (p) set(p.value);
+      },
+    }),
+    [set],
+  );
+}
 
 function useMediaQuery(query: string) {
   return useSyncExternalStore(
@@ -84,6 +106,8 @@ export function ListingsExperience({
   const [criteria, setCriteria] = usePersisted<SearchCriteria>("search", initialSearch);
   const [filters, setFilters] = usePersisted<Filters>("filters", EMPTY_FILTERS);
   const [sort, setSort] = usePersisted<SortKey>("sort", "best");
+  /** The last typed search, and the state it produced: it shows in the bar only while that still holds. */
+  const [typed, setTyped] = usePersisted<{ text: string; sig: string }>("typedSearch", EMPTY_TYPED);
   const [savedList, setSaved] = usePersistedSet("saved");
   const [passedList, setPassed] = usePersistedSet("passed");
   const saved = useMemo<ReadonlySet<string>>(() => new Set(savedList), [savedList]);
@@ -176,9 +200,86 @@ export function ListingsExperience({
   /* ---------------- animated state changes ---------------- */
 
   const animate = useCallback((update: () => void) => runTransition("results", update), []);
-  const changeFilters = useCallback((f: Filters) => animate(() => setFilters(f)), [animate, setFilters]);
-  const changeCriteria = useCallback((c: SearchCriteria) => animate(() => setCriteria(c)), [animate, setCriteria]);
+  // Quick changes (arrow keys on the budget) start a transition each, and a newer one skips the
+  // older. A skipped transition may still run its update after the newer one, so updates apply the
+  // newest requested value rather than the one they were created with.
+  const nextCriteria = useLatest(setCriteria);
+  const nextFilters = useLatest(setFilters);
+  const nextSort = useLatest(setSort);
+  const changeFilters = useCallback(
+    (f: Filters) => {
+      nextFilters.queue(f);
+      animate(nextFilters.flush);
+    },
+    [animate, nextFilters],
+  );
+  const changeCriteria = useCallback(
+    (c: SearchCriteria) => {
+      nextCriteria.queue(c);
+      animate(nextCriteria.flush);
+    },
+    [animate, nextCriteria],
+  );
+  const changeSort = useCallback(
+    (s: SortKey) => {
+      nextSort.queue(s);
+      animate(nextSort.flush);
+    },
+    [animate, nextSort],
+  );
   const changeCriteriaLive = useCallback((c: SearchCriteria) => setCriteria(c), [setCriteria]);
+
+  /* ---------------- typed search ---------------- */
+
+  const vocabulary = useMemo(() => adVocabulary(listings), [listings]);
+  const typedText = typed.text && typed.sig === searchSig(criteria, filters, sort) ? typed.text : "";
+
+  /** Homes a typed search would show in the main list, or null when it moves to another city. */
+  const previewQuery = useCallback(
+    (q: SmartQuery) => {
+      const next = applySmartQuery(q, { criteria, filters }, EMPTY_FILTERS);
+      const uni = universityById(next.criteria.university);
+      if (uni.region !== university.region) return null;
+      let count = 0;
+      for (const l of listings) {
+        if (passed.has(l.id) || saved.has(l.id)) continue;
+        const v = viewListing(l, next.criteria, uni, now, medianPerM2);
+        if (v.status !== "outside" && passesFilters(v, next.filters)) count++;
+      }
+      return count;
+    },
+    [criteria, filters, university.region, listings, passed, saved, now, medianPerM2],
+  );
+
+  const applyTyped = useCallback(
+    (q: SmartQuery) => {
+      const next = applySmartQuery(q, { criteria, filters }, EMPTY_FILTERS);
+      setTyped({ text: q.text.trim(), sig: searchSig(next.criteria, next.filters, next.sort) });
+      nextCriteria.queue(next.criteria);
+      nextFilters.queue(next.filters);
+      nextSort.queue(next.sort);
+      animate(() => {
+        nextCriteria.flush();
+        nextFilters.flush();
+        nextSort.flush();
+        setView("all");
+      });
+    },
+    [criteria, filters, animate, nextCriteria, nextFilters, nextSort, setTyped],
+  );
+
+  const clearTyped = useCallback(() => {
+    const next = applySmartQuery({ text: "", filters: {}, understood: [], ignored: [] }, { criteria, filters }, EMPTY_FILTERS);
+    setTyped(EMPTY_TYPED);
+    nextCriteria.queue(next.criteria);
+    nextFilters.queue(next.filters);
+    nextSort.queue(next.sort);
+    animate(() => {
+      nextCriteria.flush();
+      nextFilters.flush();
+      nextSort.flush();
+    });
+  }, [criteria, filters, animate, nextCriteria, nextFilters, nextSort, setTyped]);
 
   /* ---------------- detail + URL ---------------- */
 
@@ -431,11 +532,22 @@ export function ListingsExperience({
 
         {/* ---------- Header: logo and your things, nothing else ---------- */}
         <div data-sticky-top className="hw-header sticky top-0 z-40 bg-canvas">
-          <header className="relative z-20 flex h-[var(--header-h)] items-center justify-between gap-3 px-5 sm:px-6 xl:px-10">
+          <header className="relative z-20 flex h-[var(--header-h)] items-center gap-2.5 px-4 sm:gap-4 sm:px-6 lg:gap-6 xl:px-10">
             <Link href="/listings" aria-label="Housewatch, all homes" className="shrink-0">
               <Logo />
             </Link>
-            <div className="flex shrink-0 items-center justify-end gap-1">
+            <div className="min-w-0 flex-1 lg:max-w-[620px] xl:max-w-[680px]">
+              <SmartSearch
+                applied={typedText}
+                now={now}
+                vocabulary={vocabulary}
+                universityShort={university.short}
+                preview={previewQuery}
+                onApply={applyTyped}
+                onClear={clearTyped}
+              />
+            </div>
+            <div className="ml-auto flex shrink-0 items-center justify-end gap-0.5">
               <SyncControl config={sync} />
               <AlertsControl enabled={!!sync} />
               <ViewBin
@@ -460,60 +572,10 @@ export function ListingsExperience({
           </header>
         </div>
 
-        {/* ---------- Heading: the search, written as a sentence you can change ---------- */}
-        <div className="hw-results-head relative z-[35] px-5 pt-5 pb-4 sm:px-6 lg:pt-8 xl:px-10">
-          {view !== "all" ? (
-            <h1 className="font-display text-[28px] leading-9 font-bold tracking-[-0.03em] lg:text-[36px] lg:leading-[44px]">
-              <button
-                type="button"
-                onClick={() => animate(() => setView("all"))}
-                className="mr-2 text-ink-3 transition-colors hover:text-ink-2"
-              >
-                All homes
-              </button>
-              <span className="text-ink-3">/</span> {view === "saved" ? "Saved" : "Passed"}
-              <span className="tabular ml-2 text-ink-3">{main.length}</span>
-            </h1>
-          ) : (
-            <>
-              <div className="hidden lg:block">
-                <SearchPill
-                  criteria={criteria}
-                  onChange={changeCriteria}
-                  onChangeLive={changeCriteriaLive}
-                  listings={liveListings}
-                  now={now}
-                  count={main.length}
-                />
-              </div>
-              <div className="lg:hidden">
-                <h1 className="font-display text-[28px] leading-9 font-bold tracking-[-0.03em]">
-                  <NumberFlow value={main.length} className="tabular" /> {main.length === 1 ? "home" : "homes"} near{" "}
-                  {university.city}
-                </h1>
-                <div className="mt-3">
-                  <MobileSearch
-                    criteria={criteria}
-                    onChange={changeCriteria}
-                    onChangeLive={changeCriteriaLive}
-                    listings={liveListings}
-                    now={now}
-                    resultCount={main.length}
-                  />
-                </div>
-              </div>
-            </>
-          )}
-          <p className="mt-2 text-[14px] text-ink-2">
-            {resultSummary}
-            {freshness && view === "all" ? ` · ${freshness}` : ""}
-          </p>
-        </div>
-
-        {/* ---------- Toolbar: sticks under the header once the heading scrolls away ---------- */}
+        {/* ---------- Toolbar: filters, the search chips, sort and map; sticks under the header ---------- */}
         <div
           className={cn(
-            "hw-toolbar sticky top-[var(--header-h)] z-30 flex h-[var(--toolbar-h)] items-center gap-3 border-b bg-canvas px-5 transition-[border-color,box-shadow] duration-200 sm:px-6 xl:px-10",
+            "hw-toolbar sticky top-[var(--header-h)] z-30 flex h-[var(--toolbar-h)] items-center gap-2 border-b bg-canvas px-4 transition-[border-color,box-shadow] duration-200 sm:gap-3 sm:px-6 xl:px-10",
             scrolled ? "border-line shadow-[0_6px_16px_-12px_rgb(60_45_20/0.2)]" : "border-transparent",
           )}
         >
@@ -523,17 +585,27 @@ export function ListingsExperience({
             onToggle={toggleFilters}
             controls={FILTERS_ID}
           />
-          <p
-            aria-hidden="true"
-            className={cn(
-              "tabular min-w-0 flex-1 truncate pl-1 text-[14px] font-semibold transition-opacity duration-200",
-              scrolled ? "opacity-100" : "opacity-0",
-            )}
-          >
-            {main.length} {main.length === 1 ? "home" : "homes"}
-            <span className="font-normal text-ink-2"> near {university.short}</span>
-          </p>
-          <SortMenu value={sort} onChange={(s) => animate(() => setSort(s))} />
+          <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-line lg:block" />
+          <div className="hidden min-w-0 flex-1 lg:flex">
+            <SearchChips
+              criteria={criteria}
+              onChange={changeCriteria}
+              onChangeLive={changeCriteriaLive}
+              listings={liveListings}
+              now={now}
+            />
+          </div>
+          <div className="min-w-0 flex-1 lg:hidden">
+            <MobileSearch
+              criteria={criteria}
+              onChange={changeCriteria}
+              onChangeLive={changeCriteriaLive}
+              listings={liveListings}
+              now={now}
+              resultCount={main.length}
+            />
+          </div>
+          <SortMenu value={sort} onChange={changeSort} />
           <div className="hidden lg:block">
             <MapSwitch on={mapOn} onChange={(v) => runTransition("layout", () => setMapOn(v))} />
           </div>
@@ -556,7 +628,31 @@ export function ListingsExperience({
             </aside>
           )}
 
-          <main className="@container/main min-w-0 flex-1 pt-6 pb-24">
+          <main className="@container/main min-w-0 flex-1 pt-5 pb-24">
+            <div className="hw-results-head mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              {view !== "all" ? (
+                <h1 className="font-display text-[22px] leading-8 font-bold tracking-[-0.025em]">
+                  <button
+                    type="button"
+                    onClick={() => animate(() => setView("all"))}
+                    className="mr-1.5 text-ink-3 transition-colors hover:text-ink-2"
+                  >
+                    All homes
+                  </button>
+                  <span className="text-ink-3">/</span> {view === "saved" ? "Saved" : "Passed"}
+                  <span className="tabular ml-1.5 text-ink-3">{main.length}</span>
+                </h1>
+              ) : (
+                <h1 className="font-display text-[22px] leading-8 font-bold tracking-[-0.025em]">
+                  <NumberFlow value={main.length} className="tabular" /> {main.length === 1 ? "home" : "homes"}{" "}
+                  <span className="text-ink-2">near {university.short}</span>
+                </h1>
+              )}
+              <p className="text-[13.5px] text-ink-2">
+                {resultSummary}
+                {freshness && view === "all" ? ` · ${freshness}` : ""}
+              </p>
+            </div>
             {main.length === 0 ? (
               <EmptyState
                 collecting={collecting && view === "all"}
@@ -908,7 +1004,7 @@ function ViewBin({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "press flex h-11 items-center gap-2 rounded-[var(--radius-ctl)] px-3.5 text-[14px] font-semibold transition-colors duration-150",
+        "press flex h-10 items-center gap-2 rounded-[var(--radius-ctl)] px-3 text-[14px] font-semibold transition-colors duration-150",
         active ? "bg-accent-soft text-accent-ink" : "hover:bg-hover",
       )}
     >

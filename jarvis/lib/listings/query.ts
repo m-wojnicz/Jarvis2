@@ -1,5 +1,5 @@
 import type { ListingView } from "./match";
-import type { Furnishing, ListingKind, TenantKind } from "./types";
+import type { Furnishing, Listing, ListingKind, TenantKind } from "./types";
 
 export type SortKey = "best" | "score" | "price-asc" | "price-desc" | "closest" | "newest";
 
@@ -42,6 +42,11 @@ export interface Filters {
   billsIncludedOnly: boolean;
   /** Hide anything with open questions. */
   confirmedOnly: boolean;
+  /**
+   * Words the ad must mention, from smart search. Each entry lists spellings separated by "|"
+   * ("balcony|balkon"); an ad passes when it contains one of them. Optional for older saved filters.
+   */
+  keywords?: string[];
 }
 
 export const EMPTY_FILTERS: Filters = {
@@ -63,6 +68,7 @@ export const EMPTY_FILTERS: Filters = {
   registrationOnly: false,
   billsIncludedOnly: false,
   confirmedOnly: false,
+  keywords: [],
 };
 
 export function countActiveFilters(f: Filters) {
@@ -83,12 +89,34 @@ export function countActiveFilters(f: Filters) {
     Number(f.furnishing !== null) +
     Number(f.registrationOnly) +
     Number(f.billsIncludedOnly) +
-    Number(f.confirmedOnly)
+    Number(f.confirmedOnly) +
+    (f.keywords?.length ?? 0)
   );
 }
 
 export function commuteMinutes(view: ListingView, mode: CommuteMode) {
   return mode === "bike" ? view.travel.bike : mode === "walk" ? view.travel.walk : view.travel.transit;
+}
+
+const fold = (value: string) =>
+  value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\d]+/gu, " ");
+const adTexts = new WeakMap<Listing, string>();
+
+/** The ad's searchable text, folded to plain lowercase words: " oude delft canal view ... ". */
+function adText(listing: Listing) {
+  let text = adTexts.get(listing);
+  if (text === undefined) {
+    const l = listing;
+    text = ` ${fold([l.title, l.location.street, l.location.neighbourhood, l.description, ...l.features, ...l.restrictions].join(" "))} `;
+    adTexts.set(listing, text);
+  }
+  return text;
+}
+
+/** True when the ad mentions any spelling in a keyword entry, at the start of a word. */
+export function mentions(listing: Listing, entry: string) {
+  const text = adText(listing);
+  return entry.split("|").some((k) => text.includes(` ${fold(k).trim()}`));
 }
 
 export function passesFilters(view: ListingView, f: Filters) {
@@ -114,6 +142,7 @@ export function passesFilters(view: ListingView, f: Filters) {
   if (f.registrationOnly && listing.registration !== "yes") return false;
   if (f.billsIncludedOnly && !listing.costs.billsIncluded) return false;
   if (f.confirmedOnly && view.toConfirm > 0) return false;
+  if (f.keywords?.length && !f.keywords.every((k) => mentions(listing, k))) return false;
   return true;
 }
 

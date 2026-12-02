@@ -3,7 +3,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Slider } from "@base-ui/react/slider";
 import NumberFlow from "@number-flow/react";
-import { CaretDownIcon, CheckIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { CalendarBlankIcon, CaretDownIcon, CheckIcon, GraduationCapIcon, MagnifyingGlassIcon, WalletIcon, XIcon } from "@phosphor-icons/react";
 import { startTransition, useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { formatDay, formatEUR } from "@/lib/listings/format";
@@ -468,10 +468,17 @@ export function BudgetPanel({ criteria, onChange, onChangeLive, listings }: Pane
   const labelId = useId();
   // The thumb and the label follow the pointer instantly; results catch up as a low-priority update.
   const [draft, setDraft] = useState<number | null>(null);
+  // A committed value reaches the search a frame later (it's animated). Until it has, the thumb keeps
+  // the draft: otherwise a quick second arrow key would step from the old value and lose a step.
+  const [committing, setCommitting] = useState(false);
   const committed = criteria.budget ?? BUDGET_MAX;
+  if (committing && draft === committed) {
+    setCommitting(false);
+    setDraft(null);
+  }
   const value = draft ?? committed;
   const anyBudget = value >= BUDGET_MAX;
-  const dragging = draft !== null;
+  const dragging = draft !== null && !committing;
 
   const totals = useMemo(() => listings.map((l) => monthlyTotal(l.costs).total), [listings]);
   const { counts, step } = useMemo(() => priceHistogram(totals, BUDGET_MIN, BUDGET_MAX, 30), [totals]);
@@ -562,7 +569,8 @@ export function BudgetPanel({ criteria, onChange, onChangeLive, listings }: Pane
         }}
         onValueCommitted={(v) => {
           const next = Array.isArray(v) ? v[0] : v;
-          setDraft(null);
+          setDraft(next);
+          setCommitting(true);
           onChange(toCriteria(next));
         }}
         aria-labelledby={labelId}
@@ -633,8 +641,18 @@ function useContentHeight() {
   return { ref, height };
 }
 
-export function SearchPill(props: SearchProps & { count: number }) {
-  const { criteria, now, count } = props;
+/** "Any date", "1 Feb", "1 Feb → 1 Jul": the dates chip. */
+const chipDates = (c: SearchCriteria, now: string) => {
+  const text = sentenceDates(c, now);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+/**
+ * University, dates and budget as three compact chips in the toolbar. Each opens its picker in a
+ * floating panel below; the typed search in the header sets the same values.
+ */
+export function SearchChips(props: SearchProps) {
+  const { criteria, now } = props;
   const [active, setActive] = useState<Segment | null>(null);
   // Panel content (two calendar months, histogram) renders on first open, not during hydration.
   const [everOpened, setEverOpened] = useState(false);
@@ -647,8 +665,8 @@ export function SearchPill(props: SearchProps & { count: number }) {
   const open = (seg: Segment, at: number) => {
     setEverOpened(true);
     if (active === null) openedAt.current = at;
-    // The active segment stays open on a repeat press (double-clicks used to open then close it).
-    setActive(seg);
+    // A second press on the open chip closes it; another chip switches panels.
+    setActive((current) => (current === seg && at - openedAt.current > 250 ? null : seg));
   };
   const advance = () => setActive((a) => (a ? SEGMENTS[Math.min(SEGMENTS.indexOf(a) + 1, SEGMENTS.length - 1)] : a));
 
@@ -671,30 +689,25 @@ export function SearchPill(props: SearchProps & { count: number }) {
     };
   }, [active]);
 
-  const budgetChip = criteria.budget === null ? "any budget" : formatEUR(criteria.budget);
-  const segments: Array<{ key: Segment; lead: React.ReactNode; value: string; label: string; title: string }> = [
+  const segments: Array<{ key: Segment; icon: typeof CaretDownIcon; value: string; label: string; title: string }> = [
     {
       key: "university",
-      lead: (
-        <>
-          <NumberFlow value={count} className="tabular" /> {count === 1 ? "home" : "homes"} near
-        </>
-      ),
+      icon: GraduationCapIcon,
       value: universityById(criteria.university).short,
       label: "University",
       title: universityById(criteria.university).name,
     },
     {
       key: "availability",
-      lead: "from",
-      value: sentenceDates(criteria, now),
+      icon: CalendarBlankIcon,
+      value: chipDates(criteria, now),
       label: "Dates",
       title: availabilitySummary(criteria, now),
     },
     {
       key: "budget",
-      lead: criteria.budget === null ? "for" : "up to",
-      value: budgetChip,
+      icon: WalletIcon,
+      value: criteria.budget === null ? "Any budget" : `Up to ${formatEUR(criteria.budget)}`,
       label: "Budget",
       title: budgetSummary(criteria.budget),
     },
@@ -703,39 +716,36 @@ export function SearchPill(props: SearchProps & { count: number }) {
   const Panel = PANELS[active ?? "university"];
 
   return (
-    <div ref={rootRef} className="relative" data-active={active ? "" : undefined}>
-      {/* The page heading is the search: a sentence whose blue words open their panel. */}
-      <h1 className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 font-display text-[34px] leading-[48px] font-bold tracking-[-0.03em] xl:text-[40px] xl:leading-[54px]">
-        {segments.map((seg) => {
-          const isActive = active === seg.key;
-          return (
-            <span key={seg.key} className="flex min-w-0 items-center gap-x-2.5">
-              <span className="whitespace-nowrap">{seg.lead}</span>
-              <button
-                type="button"
-                aria-expanded={isActive}
-                aria-controls={panelId}
-                aria-label={`${seg.label}: ${seg.title}`}
-                title={seg.title}
-                onClick={(e) => open(seg.key, e.timeStamp)}
-                className={cn(
-                  "flex h-12 max-w-[420px] min-w-0 items-center gap-2 rounded-2xl px-3.5 tracking-[-0.025em] transition-[background-color,color,box-shadow,translate] duration-150 ease-[var(--ease-out)] xl:h-[54px]",
-                  isActive
-                    ? "bg-accent text-white shadow-[3px_3px_0_var(--color-accent-deep)]"
-                    : "bg-accent-soft text-accent-ink shadow-[3px_3px_0_rgb(30_27_24/0.1)] active:translate-x-px active:translate-y-px [@media(hover:hover)]:hover:shadow-[3px_3px_0_rgb(30_27_24/0.18)]",
-                )}
-              >
-                <span className="truncate">{seg.value}</span>
-                <CaretDownIcon
-                  size={18}
-                  weight="bold"
-                  className={cn("shrink-0 opacity-70 transition-transform duration-200", isActive && "rotate-180")}
-                />
-              </button>
-            </span>
-          );
-        })}
-      </h1>
+    <div ref={rootRef} className="relative flex min-w-0 items-center gap-1.5" data-active={active ? "" : undefined}>
+      {segments.map((seg) => {
+        const isActive = active === seg.key;
+        const Icon = seg.icon;
+        return (
+          <button
+            key={seg.key}
+            type="button"
+            aria-expanded={isActive}
+            aria-controls={panelId}
+            aria-label={`${seg.label}: ${seg.title}`}
+            title={seg.title}
+            onClick={(e) => open(seg.key, e.timeStamp)}
+            className={cn(
+              "press flex h-10 max-w-[240px] min-w-0 shrink items-center gap-2 rounded-[var(--radius-ctl)] px-3 text-[14px] font-semibold transition-[background-color,color,box-shadow] duration-150",
+              isActive
+                ? "bg-accent text-white shadow-[var(--shadow-lift-accent)]"
+                : "bg-accent-soft text-accent-ink [@media(hover:hover)]:hover:bg-accent-soft-hover",
+            )}
+          >
+            <Icon size={17} weight="duotone" className="shrink-0" aria-hidden="true" />
+            <span className="truncate">{seg.value}</span>
+            <CaretDownIcon
+              size={12}
+              weight="bold"
+              className={cn("shrink-0 opacity-70 transition-transform duration-200", isActive && "rotate-180")}
+            />
+          </button>
+        );
+      })}
 
       {/* Always mounted: opening is a CSS transition, never a mount + measure. */}
       <div
@@ -744,7 +754,7 @@ export function SearchPill(props: SearchProps & { count: number }) {
         aria-label={active ? PANEL_TITLES[active] : undefined}
         inert={!active}
         className={cn(
-          "absolute top-full left-0 z-10 mt-4 w-[min(720px,calc(100vw-48px))] origin-top-left rounded-3xl bg-surface shadow-[var(--shadow-sheet)]",
+          "absolute top-full left-0 z-10 mt-2 w-[min(720px,calc(100vw-48px))] origin-top-left rounded-3xl bg-surface shadow-[var(--shadow-sheet)]",
           "transition-[opacity,scale,visibility] duration-200 ease-[var(--ease-out)]",
           active ? "visible scale-100 opacity-100" : "invisible scale-[0.98] opacity-0",
         )}
@@ -766,12 +776,12 @@ export function SearchPill(props: SearchProps & { count: number }) {
         </div>
       </div>
 
-      {/* Dim the page while searching, so the panel is the only thing asking for attention. */}
+      {/* Dim the page under the toolbar while a picker is open. */}
       <div
         aria-hidden="true"
         data-search-dim=""
         className={cn(
-          "fixed inset-x-0 top-[var(--header-h)] bottom-0 -z-10 bg-[rgb(30_27_24/0.18)] transition-opacity duration-200",
+          "fixed inset-x-0 top-[calc(var(--header-h)+var(--toolbar-h))] bottom-0 -z-10 bg-[rgb(30_27_24/0.18)] transition-opacity duration-200",
           active ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
@@ -803,20 +813,18 @@ export function MobileSearch(props: SearchProps & { resultCount: number }) {
       }}
     >
       <Dialog.Trigger
-        className="press flex h-12 w-full items-center gap-3 rounded-[14px] bg-surface pr-4 pl-3 text-left shadow-[inset_0_0_0_1px_var(--color-line),var(--shadow-lift)]"
+        className="press flex h-10 w-full min-w-0 items-center gap-2 rounded-[var(--radius-ctl)] bg-accent-soft px-3 text-left text-[14px] font-semibold text-accent-ink"
         aria-label="Edit search"
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-accent-soft text-accent-ink">
-          <MagnifyingGlassIcon size={16} weight="bold" />
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate text-[14px] leading-4 font-semibold">
-            Near {universityById(criteria.university).short}
-          </span>
-          <span className="block truncate text-[12px] leading-4 text-ink-2">
-            {availabilitySummary(criteria, now)} · {budgetSummary(criteria.budget)}
+        <GraduationCapIcon size={17} weight="duotone" className="shrink-0" />
+        <span className="min-w-0 truncate">
+          {universityById(criteria.university).short}
+          <span className="font-medium text-accent-ink/75">
+            {" "}
+            · {chipDates(criteria, now)} · {criteria.budget === null ? "Any budget" : `≤ ${formatEUR(criteria.budget)}`}
           </span>
         </span>
+        <CaretDownIcon size={12} weight="bold" className="ml-auto shrink-0 opacity-70" />
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Popup

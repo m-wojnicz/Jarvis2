@@ -63,12 +63,12 @@ export function FiltersTab({
       aria-controls={controls}
       onClick={onToggle}
       className={cn(
-        "hw-btn h-10 shrink-0 px-4 text-[14px]",
+        "hw-btn h-10 shrink-0 px-3 text-[14px] sm:px-4",
         open ? "hw-btn-primary" : "hw-btn-quiet",
       )}
     >
       <SlidersHorizontalIcon size={16} weight="bold" />
-      Filters
+      <span className="max-sm:sr-only">Filters</span>
       {count > 0 && (
         <span
           className={cn(
