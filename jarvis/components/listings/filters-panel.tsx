@@ -261,7 +261,7 @@ export function FiltersPanel({
           <Toggle label="Bringing a pet" checked={filters.pets} onChange={(v) => set("pets", v)} />
           <Toggle
             label="I don't speak Dutch"
-            description="Hides ads for Dutch speakers only."
+            description="Hides ads written in Dutch or for Dutch speakers only, unless they welcome internationals."
             checked={filters.nonDutch === true}
             onChange={(v) => set("nonDutch", v)}
           />

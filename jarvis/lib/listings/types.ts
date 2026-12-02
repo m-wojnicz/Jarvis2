@@ -159,6 +159,8 @@ export interface Listing {
   restrictions: string[];
   /** Who can apply, derived from `restrictions` and the ad text. */
   eligibility: Eligibility;
+  /** Language the ad is written in (lib/listings/language.ts). Absent = unclear, bilingual or mock. */
+  language?: "nl" | "en";
   /** Short feature list, e.g. "Canal view", "Shared kitchen with 3". */
   features: string[];
   photos: Photo[];

@@ -10,6 +10,7 @@ import type {
   ReviewFlag, Tenancy, TriState,
 } from "../listings/types";
 import { applicantRestrictions, listingEligibility, type ApplicantFacts } from "./listing-eligibility.ts";
+import { adLanguage } from "../listings/language.ts";
 import { travelDetail, type TravelDisplay } from "./listing-travel.ts";
 import { studentCityForName } from "../universities.ts";
 
@@ -425,6 +426,7 @@ export function mapStoredListings(
     const duration = tenancy(row);
     const registration = triState(row.registration);
     const eligibility = listingEligibility(row);
+    const language = adLanguage([row.title, row.body].filter(Boolean).join("\n"));
     const photos = group.flatMap((item) => normalizePhotos(item.source, item.photos, item.url ?? undefined))
       .filter((photo, index, all) => index === all.findIndex((item) => item.url === photo.url))
       .map((photo, index) => ({ src: photo.url, alt: `Property photo ${index + 1}` }));
@@ -446,6 +448,7 @@ export function mapStoredListings(
       registration,
       restrictions: applicantRestrictions(row),
       eligibility,
+      ...(language ? { language } : {}),
       features,
       photos,
       sources: group.map(sourceFor),

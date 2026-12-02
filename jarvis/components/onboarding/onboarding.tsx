@@ -46,6 +46,14 @@ import { ONBOARDING_ATTR } from "./script";
 
 type StepId = "welcome" | "language" | "university" | "dates" | "budget" | "you" | "home" | "done";
 const STEPS: StepId[] = ["welcome", "language", "university", "dates", "budget", "you", "home", "done"];
+/** What each question is about, for "Change …" links on the summary. */
+const STEP_NAMES: Partial<Record<StepId, string>> = {
+  language: "language",
+  university: "university",
+  dates: "dates",
+  budget: "budget",
+  home: "kind of home",
+};
 /** The questions, for "Question 2 of 6" and the progress bar. */
 const QUESTIONS: StepId[] = STEPS.filter((s) => s !== "welcome" && s !== "done");
 
@@ -224,7 +232,7 @@ function OnboardingFlow({ listings, now, initialSearch, loading, collecting, onC
                 <OptionCard
                   icon={GlobeHemisphereWestIcon}
                   title="No, I’m international"
-                  text="We’ll hide ads for Dutch speakers only and point out what internationals need, like registering your address."
+                  text="We’ll hide ads written in Dutch or meant for Dutch speakers only, and point out what internationals need, like registering your address."
                   selected={speaksDutch === false}
                   onClick={() => chooseLanguage(false)}
                 />
@@ -557,7 +565,7 @@ function Done({
               type="button"
               onClick={() => onEdit(row.step)}
               className="shrink-0 text-[14px] font-semibold underline underline-offset-4"
-              aria-label={`Change ${row.label.toLowerCase()}`}
+              aria-label={`Change ${STEP_NAMES[row.step]}`}
             >
               Change
             </button>

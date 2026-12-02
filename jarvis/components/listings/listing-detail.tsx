@@ -636,6 +636,9 @@ function EligibilitySection({ listing }: { listing: Listing }) {
       {listing.restrictions.length > 0 && (
         <p className="mt-4 text-[14px] text-ink-2">The ad says: {listing.restrictions.join(" · ")}</p>
       )}
+      {listing.language === "nl" && e.internationals !== "yes" && (
+        <p className="mt-2 text-[14px] text-ink-2">The ad is written in Dutch, so the advertiser most likely expects Dutch speakers.</p>
+      )}
     </Section>
   );
 }

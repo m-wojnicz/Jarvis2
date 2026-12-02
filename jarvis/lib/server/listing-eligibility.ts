@@ -34,8 +34,18 @@ const dutchOnly = new RegExp(
   ].join("|"),
   "i",
 );
-const internationalsWelcome =
-  /\b(?:internationals?|international students?|internationale studenten|non[- ]dutch(?: speakers?)?|english[- ]speakers?)\s+(?:are\s+)?(?:(?:very|more than|also|ook)\s+)?(?:welcome|allowed|accepted|welkom)\b|\b(?:open to|suitable for|perfect for|great for)\s+internationals?\b|\benglish[- ]speaking\s+(?:house|household|flat)\b/i;
+const internationalsWelcome = new RegExp(
+  [
+    String.raw`\b(?:internationals?|international students?|internationale studenten|non[- ]dutch(?: speakers?)?|english[- ]speakers?)\s+(?:are\s+|zijn\s+)?(?:(?:very|more than|also|ook)\s+)?(?:welcome|allowed|accepted|welkom)\b`,
+    String.raw`\b(?:open to|suitable for|perfect for|great for)\s+internationals?\b`,
+    String.raw`\benglish[- ]speaking\s+(?:house|household|flat)\b`,
+    // Student housing written in Dutch that rents to internationals too.
+    String.raw`\b(?:nederlandse|dutch)\s+(?:en|and|of|or)\s+(?:internationale|international)\s+(?:voltijd)?(?:studenten|students)\b`,
+    String.raw`\bvoor\s+\(?internationale\)?\s+studenten\b`,
+    String.raw`\book\s+(?:voor\s+)?internationals?\b`,
+  ].join("|"),
+  "i",
+);
 
 /** Can someone who doesn't speak Dutch apply? A stated exclusion wins over a welcome elsewhere. */
 export function internationalsRule(facts: ApplicantFacts, text = [...facts.restrictions ?? [], facts.body ?? ""].join("\n")): TriState {

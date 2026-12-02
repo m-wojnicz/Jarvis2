@@ -27,7 +27,10 @@ export interface Filters {
   tenant: TenantKind | null;
   couples: boolean;
   pets: boolean;
-  /** "I don't speak Dutch": hide ads for Dutch speakers only. Optional for filters saved before it. */
+  /**
+   * "I don't speak Dutch": hide ads for Dutch speakers only, and ads written in Dutch unless they
+   * welcome internationals. Optional for filters saved before it.
+   */
   nonDutch?: boolean;
   minOverall: number | null;
   minTrust: number | null;
@@ -101,7 +104,7 @@ export function passesFilters(view: ListingView, f: Filters) {
   if (f.tenant !== null && e?.tenants[f.tenant] === "no") return false;
   if (f.couples && e?.couples === "no") return false;
   if (f.pets && e?.pets === "no") return false;
-  if (f.nonDutch && e?.internationals === "no") return false;
+  if (f.nonDutch && (e?.internationals === "no" || (listing.language === "nl" && e?.internationals !== "yes"))) return false;
   if (f.minOverall !== null && scores.overall.value < f.minOverall) return false;
   if (f.minTrust !== null && scores.trust.value < f.minTrust) return false;
   if (f.minSafety !== null && scores.safety.value < f.minSafety) return false;

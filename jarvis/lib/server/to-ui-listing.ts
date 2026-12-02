@@ -147,6 +147,7 @@ export function toUiListing(live: LiveListing, now: string, options: ConversionO
 
   return {
     id, title, description, registration, restrictions, eligibility, features, photos, history, listedAt, transitToAula,
+    ...(live.language ? { language: live.language } : {}),
     ...(live.travelTimes ? { travelTimes: live.travelTimes } : {}),
     kind,
     location: {
