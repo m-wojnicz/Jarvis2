@@ -429,32 +429,13 @@ export function ListingsExperience({
       <div id={APP_ROOT_ID} className="min-h-dvh">
         <div ref={sentinelRef} aria-hidden="true" className="absolute top-0 h-px w-px" />
 
-        {/* ---------- Header + toolbar ---------- */}
+        {/* ---------- Header: logo and your things, nothing else ---------- */}
         <div data-sticky-top className="hw-header sticky top-0 z-40 bg-canvas">
-          <header className="relative z-20 flex h-[var(--header-h)] items-center gap-3 px-5 sm:px-6 xl:px-10">
-            <Link href="/listings" aria-label="Housewatch, all homes" className="shrink-0 xl:min-w-[220px]">
+          <header className="relative z-20 flex h-[var(--header-h)] items-center justify-between gap-3 px-5 sm:px-6 xl:px-10">
+            <Link href="/listings" aria-label="Housewatch, all homes" className="shrink-0">
               <Logo />
             </Link>
-            <div className="hidden flex-1 justify-center lg:flex">
-              <SearchPill
-                criteria={criteria}
-                onChange={changeCriteria}
-                onChangeLive={changeCriteriaLive}
-                listings={liveListings}
-                now={now}
-              />
-            </div>
-            <div className="min-w-0 flex-1 lg:hidden">
-              <MobileSearch
-                criteria={criteria}
-                onChange={changeCriteria}
-                onChangeLive={changeCriteriaLive}
-                listings={liveListings}
-                now={now}
-                resultCount={main.length}
-              />
-            </div>
-            <div className="flex shrink-0 items-center justify-end gap-1 xl:min-w-[220px]">
+            <div className="flex shrink-0 items-center justify-end gap-1">
               <SyncControl config={sync} />
               <AlertsControl enabled={!!sync} />
               <ViewBin
@@ -477,49 +458,84 @@ export function ListingsExperience({
               />
             </div>
           </header>
+        </div>
 
-          <div
+        {/* ---------- Heading: the search, written as a sentence you can change ---------- */}
+        <div className="hw-results-head relative z-[35] px-5 pt-5 pb-4 sm:px-6 lg:pt-8 xl:px-10">
+          {view !== "all" ? (
+            <h1 className="font-display text-[28px] leading-9 font-bold tracking-[-0.03em] lg:text-[36px] lg:leading-[44px]">
+              <button
+                type="button"
+                onClick={() => animate(() => setView("all"))}
+                className="mr-2 text-ink-3 transition-colors hover:text-ink-2"
+              >
+                All homes
+              </button>
+              <span className="text-ink-3">/</span> {view === "saved" ? "Saved" : "Passed"}
+              <span className="tabular ml-2 text-ink-3">{main.length}</span>
+            </h1>
+          ) : (
+            <>
+              <div className="hidden lg:block">
+                <SearchPill
+                  criteria={criteria}
+                  onChange={changeCriteria}
+                  onChangeLive={changeCriteriaLive}
+                  listings={liveListings}
+                  now={now}
+                  count={main.length}
+                />
+              </div>
+              <div className="lg:hidden">
+                <h1 className="font-display text-[28px] leading-9 font-bold tracking-[-0.03em]">
+                  <NumberFlow value={main.length} className="tabular" /> {main.length === 1 ? "home" : "homes"} near{" "}
+                  {university.city}
+                </h1>
+                <div className="mt-3">
+                  <MobileSearch
+                    criteria={criteria}
+                    onChange={changeCriteria}
+                    onChangeLive={changeCriteriaLive}
+                    listings={liveListings}
+                    now={now}
+                    resultCount={main.length}
+                  />
+                </div>
+              </div>
+            </>
+          )}
+          <p className="mt-2 text-[14px] text-ink-2">
+            {resultSummary}
+            {freshness && view === "all" ? ` · ${freshness}` : ""}
+          </p>
+        </div>
+
+        {/* ---------- Toolbar: sticks under the header once the heading scrolls away ---------- */}
+        <div
+          className={cn(
+            "hw-toolbar sticky top-[var(--header-h)] z-30 flex h-[var(--toolbar-h)] items-center gap-3 border-b bg-canvas px-5 transition-[border-color,box-shadow] duration-200 sm:px-6 xl:px-10",
+            scrolled ? "border-line shadow-[0_6px_16px_-12px_rgb(60_45_20/0.2)]" : "border-transparent",
+          )}
+        >
+          <FiltersTab
+            open={showDocked || filtersSheet}
+            count={activeFilters}
+            onToggle={toggleFilters}
+            controls={FILTERS_ID}
+          />
+          <p
+            aria-hidden="true"
             className={cn(
-              "flex h-[var(--toolbar-h)] items-center gap-3 border-b px-5 transition-[border-color,box-shadow] duration-200 sm:px-6 xl:px-10",
-              scrolled ? "border-line shadow-[0_6px_16px_-12px_rgb(60_45_20/0.2)]" : "border-transparent",
+              "tabular min-w-0 flex-1 truncate pl-1 text-[14px] font-semibold transition-opacity duration-200",
+              scrolled ? "opacity-100" : "opacity-0",
             )}
           >
-            <FiltersTab
-              open={showDocked || filtersSheet}
-              count={activeFilters}
-              onToggle={toggleFilters}
-              controls={FILTERS_ID}
-            />
-            <div className="hw-results-head min-w-0 flex-1 pl-1">
-              <h1 className="truncate text-[19px] leading-6 font-semibold tracking-[-0.02em]">
-                {view !== "all" ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => animate(() => setView("all"))}
-                      className="mr-1.5 text-ink-2 underline-offset-4 hover:underline"
-                    >
-                      All homes
-                    </button>
-                    <span className="text-ink-3">/</span> {view === "saved" ? "Saved" : "Passed"}
-                    <span className="tabular ml-1.5 font-normal text-ink-2">{main.length}</span>
-                  </>
-                ) : (
-                  <>
-                    <NumberFlow value={main.length} className="tabular" /> {main.length === 1 ? "home" : "homes"}
-                    <span className="hidden sm:inline"> near {university.city}</span>
-                  </>
-                )}
-              </h1>
-              <p className="hidden truncate text-[13px] text-ink-2 sm:block">
-                {resultSummary}
-                {freshness && view === "all" ? ` · ${freshness}` : ""}
-              </p>
-            </div>
-            <SortMenu value={sort} onChange={(s) => animate(() => setSort(s))} />
-            <div className="hidden lg:block">
-              <MapSwitch on={mapOn} onChange={(v) => runTransition("layout", () => setMapOn(v))} />
-            </div>
+            {main.length} {main.length === 1 ? "home" : "homes"}
+            <span className="font-normal text-ink-2"> near {university.short}</span>
+          </p>
+          <SortMenu value={sort} onChange={(s) => animate(() => setSort(s))} />
+          <div className="hidden lg:block">
+            <MapSwitch on={mapOn} onChange={(v) => runTransition("layout", () => setMapOn(v))} />
           </div>
         </div>
 
@@ -540,7 +556,7 @@ export function ListingsExperience({
             </aside>
           )}
 
-          <main className="min-w-0 flex-1 pt-6 pb-24">
+          <main className="@container/main min-w-0 flex-1 pt-6 pb-24">
             {main.length === 0 ? (
               <EmptyState
                 collecting={collecting && view === "all"}
@@ -602,7 +618,7 @@ export function ListingsExperience({
               "hw-map-panel lg:sticky lg:top-[calc(var(--header-h)+var(--toolbar-h))] lg:block lg:h-[calc(100dvh-var(--header-h)-var(--toolbar-h))] lg:shrink-0 lg:overflow-hidden lg:py-6",
               mapOn ? "lg:w-[var(--map-w)]" : "lg:-ml-8 lg:w-0",
               mobileMap
-                ? "fixed inset-x-0 top-[calc(var(--header-h)+var(--toolbar-h))] bottom-0 z-30 block lg:static"
+                ? "fixed inset-x-0 top-[var(--header-h)] bottom-0 z-[38] block lg:static"
                 : "hidden",
             )}
           >
@@ -781,7 +797,7 @@ const CardGrid = memo(function CardGrid({
   }, []);
 
   return (
-    <ul className="grid grid-cols-1 gap-x-5 gap-y-6 min-[560px]:grid-cols-2 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))]">
+    <ul className="grid grid-cols-1 gap-3 @[1180px]/main:grid-cols-2">
       {views.map((view, i) => {
         const id = view.listing.id;
         const rise = !settled && firstIds.has(id);

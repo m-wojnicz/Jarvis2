@@ -22,11 +22,13 @@
   --color-canvas: #faf7f2;
   --color-surface: #ffffff;
 
-  --color-accent: #2b4be0;
-  --color-accent-hover: #2340cc;
-  --color-accent-deep: #172c9c; /* the lift under blue buttons */
-  --color-accent-soft: #e8ecff;
-  --color-accent-ink: #1d34b0; /* blue text on paper or the soft tint */
+  /* Soft Delft: a muted, slightly grey cobalt. Calmer than a pure screen blue. */
+  --color-accent: #3b5bad;
+  --color-accent-hover: #33509b;
+  --color-accent-deep: #253c78; /* the lift under accent buttons */
+  --color-accent-soft: #e8edf7;
+  --color-accent-soft-hover: #dce3f2;
+  --color-accent-ink: #2c4486; /* accent text on paper or the soft tint */
 
   --color-sun: #ffd84d;
   --color-sun-soft: #fff4c4;
@@ -57,9 +59,27 @@
   --radius-ctl: 12px;
 }
 
+/* Alternative accents for comparison (components/brand/palette.tsx). */
+html[data-palette="forest"] {
+  --color-accent: #2f6b55;
+  --color-accent-hover: #285c49;
+  --color-accent-deep: #1c4636;
+  --color-accent-soft: #e3efe8;
+  --color-accent-soft-hover: #d4e7dc;
+  --color-accent-ink: #245644;
+}
+html[data-palette="navy"] {
+  --color-accent: #2d3a66;
+  --color-accent-hover: #253058;
+  --color-accent-deep: #141c38;
+  --color-accent-soft: #e7e9f1;
+  --color-accent-soft-hover: #d9dcea;
+  --color-accent-ink: #2d3a66;
+}
+
 :root {
   color-scheme: light;
-  --header-h: 80px;
+  --header-h: 68px;
   --toolbar-h: 68px;
 }
 
@@ -240,21 +260,12 @@ p {
  * is re-rasterised when the transform ends, which read as a "chop" in the last frames.
  */
 .hw-rise article {
-  animation: hw-fade 360ms ease-out both;
-  animation-delay: var(--rise-delay, 0s);
-}
-.hw-rise article > :not(.hw-card-text) {
   animation: hw-rise 460ms var(--ease-out) both;
   animation-delay: var(--rise-delay, 0s);
 }
-.hw-rise .hw-card-text {
-  animation: hw-fade 420ms ease-out both;
-  animation-delay: calc(var(--rise-delay, 0s) + 70ms);
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .hw-rise article > *,
-  .hw-rise .hw-card-text {
+  .hw-rise article {
     animation-name: hw-fade !important;
     animation-delay: 0s !important;
   }
@@ -330,6 +341,10 @@ p {
 html[data-vt="results"] .hw-header,
 html[data-vt="layout"] .hw-header {
   view-transition-name: hw-header;
+}
+html[data-vt="results"] .hw-toolbar,
+html[data-vt="layout"] .hw-toolbar {
+  view-transition-name: hw-toolbar;
 }
 html[data-vt="results"] .hw-card.vt-on,
 html[data-vt="layout"] .hw-card.vt-on {
@@ -421,6 +436,9 @@ html::view-transition-group(hw-sheet) {
 }
 html::view-transition-group(hw-photo) {
   z-index: 3;
+}
+html::view-transition-group(hw-toolbar) {
+  z-index: 4;
 }
 html::view-transition-group(hw-header) {
   z-index: 4;

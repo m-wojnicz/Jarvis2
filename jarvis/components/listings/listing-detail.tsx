@@ -7,6 +7,8 @@ import {
   BusIcon,
   CalendarBlankIcon,
   CaretDownIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
   CheckIcon,
   IdentificationCardIcon,
   PersonSimpleWalkIcon,
@@ -123,7 +125,6 @@ export function ListingDetail(props: ListingDetailProps) {
 
   const photos = listing.photos;
   const main = photos[Math.min(photoIndex, photos.length - 1)];
-  const others = photos.map((p, i) => ({ p, i })).filter(({ i }) => i !== photoIndex).slice(0, 4);
 
   return createPortal(
     <>
@@ -177,11 +178,12 @@ export function ListingDetail(props: ListingDetailProps) {
           </div>
 
           <div className="px-4 pb-28 md:px-8 md:pb-10">
-            {/* Gallery. The main photo is the element the card photo morphs into. */}
-            <div className="grid gap-2 md:grid-cols-2">
+            {/* Gallery: one big photo you step through, and a strip of every photo under it.
+                The main photo is the element the card photo morphs into. */}
+            <div>
               <div
                 data-hero
-                className="relative aspect-[20/19] overflow-hidden rounded-[var(--radius-card)] bg-hover"
+                className="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-card)] bg-hover sm:aspect-[16/9] lg:aspect-[2/1]"
                 style={{ viewTransitionName: "hw-photo" }}
               >
                 {/* Same URL the card already loaded: decoded instantly, so the morph is never blank. */}
@@ -201,41 +203,62 @@ export function ListingDetail(props: ListingDetailProps) {
                     alt={main.alt}
                     fill
                     preload
-                    sizes="(max-width: 768px) 100vw, 580px"
+                    sizes="(max-width: 768px) 100vw, 1100px"
                     quality={85}
                     className="object-cover"
                   />
                 </div>
+                {photos.length > 1 && (
+                  <>
+                    <div className="pointer-events-none absolute inset-x-3 top-1/2 flex -translate-y-1/2 justify-between">
+                      {(
+                        [
+                          [-1, CaretLeftIcon, "Previous photo"],
+                          [1, CaretRightIcon, "Next photo"],
+                        ] as const
+                      ).map(([dir, Icon, label]) => (
+                        <button
+                          key={label}
+                          type="button"
+                          aria-label={label}
+                          onClick={() => props.onPhotoIndex((photoIndex + dir + photos.length) % photos.length)}
+                          className="hw-btn hw-btn-quiet pointer-events-auto size-10"
+                        >
+                          <Icon size={16} weight="bold" />
+                        </button>
+                      ))}
+                    </div>
+                    <span className="tabular pointer-events-none absolute right-3 bottom-3 rounded-lg bg-ink/75 px-2 py-1 text-[12px] font-semibold text-white">
+                      {Math.min(photoIndex, photos.length - 1) + 1} / {photos.length}
+                    </span>
+                  </>
+                )}
               </div>
 
-              <div
-                className={cn(
-                  "no-scrollbar flex gap-2 overflow-x-auto md:grid md:grid-cols-2 md:overflow-visible",
-                  others.length > 2 ? "md:grid-rows-2" : "md:grid-rows-1",
-                )}
-              >
-                {others.map(({ p, i }, n) => (
-                  <button
-                    key={p.src}
-                    type="button"
-                    aria-label={`Show photo ${i + 1}: ${p.alt}`}
-                    onClick={() => props.onPhotoIndex(i)}
-                    className={cn(
-                      "press group/ph relative aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-xl bg-hover md:aspect-auto md:w-auto",
-                      others.length === 3 && n === 0 && "md:col-span-2",
-                    )}
-                  >
-                    <Image
-                      src={p.src}
-                      alt=""
-                      fill
-                      sizes="(max-width: 768px) 112px, 290px"
-                      quality={72}
-                      className="object-cover transition-opacity duration-200 group-hover/ph:opacity-90"
-                    />
-                  </button>
-                ))}
-              </div>
+              {photos.length > 1 && (
+                <div className="no-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-1 py-1">
+                  {photos.map((p, i) => {
+                    const current = i === Math.min(photoIndex, photos.length - 1);
+                    return (
+                      <button
+                        key={p.src}
+                        type="button"
+                        aria-label={`Show photo ${i + 1}: ${p.alt}`}
+                        aria-current={current || undefined}
+                        onClick={() => props.onPhotoIndex(i)}
+                        className={cn(
+                          "press relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-[10px] bg-hover transition-[box-shadow,opacity] duration-150 sm:w-28",
+                          current
+                            ? "shadow-[0_0_0_2px_var(--color-canvas),0_0_0_4px_var(--color-accent)]"
+                            : "opacity-70 hover:opacity-100",
+                        )}
+                      >
+                        <Image src={p.src} alt="" fill sizes="112px" quality={60} className="object-cover" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="select-text mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">

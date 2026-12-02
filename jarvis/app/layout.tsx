@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
+import { PALETTE_SCRIPT, PaletteSwitcher } from "@/components/brand/palette";
 import { ONBOARDING_SCRIPT } from "@/components/onboarding/script";
 import "./globals.css";
 
@@ -32,8 +33,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${body.variable} ${display.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: ONBOARDING_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: PALETTE_SCRIPT }} />
       </head>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {children}
+        <PaletteSwitcher />
+      </body>
     </html>
   );
 }

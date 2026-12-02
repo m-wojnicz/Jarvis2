@@ -29,6 +29,12 @@ export function termLabel(listing: Listing) {
   return "term not stated";
 }
 
+/** The bills line inside the card's price block, short enough for the narrow column. */
+function shortBills(view: ListingView) {
+  if (view.listing.costs.billsIncluded) return "bills incl.";
+  return view.totalComplete ? "est. bills incl." : "+ utilities";
+}
+
 export function billsLabel(view: ListingView) {
   if (view.listing.costs.billsIncluded) return "bills incl.";
   return view.totalComplete ? "est. bills incl." : "excl. utilities";
@@ -161,7 +167,7 @@ function PhotoFrame({ listing, index, onIndexChange, onOpen, priority }: PhotoFr
       onPointerEnter={() => setLive(true)}
       onTouchStart={() => setLive(true)}
       onFocusCapture={() => setLive(true)}
-      className="relative aspect-[4/3] overflow-hidden rounded-xl bg-hover"
+      className="relative aspect-[4/3] overflow-hidden rounded-xl bg-hover @[440px]/card:aspect-auto @[440px]/card:h-full @[440px]/card:min-h-[176px]"
     >
       <div ref={emblaRef} className="h-full cursor-pointer overflow-hidden" onClick={onOpen}>
         <div className="flex h-full touch-pan-y">
@@ -268,13 +274,15 @@ export const ListingCard = memo(function ListingCard({
       : null;
 
   return (
+    // A row: photo on the left, the facts you compare on the right. Narrow (a phone, or the column
+    // beside the map) it stacks, photo on top. The card is its own container, so it decides.
     <article
       data-cursor={isCursor || undefined}
       className={cn(
-        "group relative flex h-full flex-col rounded-[var(--radius-card)] bg-surface p-2 shadow-[inset_0_0_0_1px_var(--color-line)]",
+        "group @container/card relative h-full rounded-[var(--radius-card)] bg-surface p-2 shadow-[inset_0_0_0_1px_var(--color-line)]",
         "transition-[box-shadow,translate] duration-200 ease-[var(--ease-out)]",
         "[@media(hover:hover)]:hover:-translate-x-px [@media(hover:hover)]:hover:-translate-y-px",
-        "[@media(hover:hover)]:hover:shadow-[inset_0_0_0_1px_var(--color-ink-3),3px_3px_0_rgb(30_27_24/0.14)]",
+        "[@media(hover:hover)]:hover:shadow-[inset_0_0_0_1px_var(--color-ink-3),3px_3px_0_rgb(30_27_24/0.12)]",
         "data-[cursor]:shadow-[inset_0_0_0_1.5px_var(--color-accent),3px_3px_0_var(--color-accent-deep)]",
       )}
       onPointerEnter={(e) => {
@@ -283,77 +291,111 @@ export const ListingCard = memo(function ListingCard({
       }}
       onPointerLeave={(e) => e.pointerType === "mouse" && hoverStore.set(null)}
     >
-      {/* Photo and everything that sits on it share one positioning box. */}
-      <div className="relative">
-        <PhotoFrame listing={listing} index={photoIndex} onIndexChange={setIndex} onOpen={open} priority={priority} />
-
-        {news && (
-          <span className="pointer-events-none absolute top-2 left-2 rounded-lg bg-sun px-2 py-1 text-[12px] leading-4 font-semibold text-ink shadow-[2px_2px_0_rgb(30_27_24/0.2)]">
-            {news}
-          </span>
-        )}
-
-        {/* The price sits on the photo as a tag: the first thing anyone looks for. */}
-        <span className="pointer-events-none absolute bottom-2 left-2 flex items-baseline gap-1 rounded-[10px] bg-surface px-2.5 py-1 shadow-[2px_2px_0_rgb(30_27_24/0.2)]">
-          {previousTotal !== null && <s className="tabular text-[12px] text-ink-3">{formatEUR(previousTotal)}</s>}
-          <span className="tabular font-display text-[17px] leading-6 font-bold tracking-[-0.02em]">
-            {formatEUR(view.total)}
-          </span>
-          <span className="text-[12px] text-ink-2">/mo</span>
-        </span>
-
-        {onRestore ? (
-          <button
-            type="button"
-            onClick={() => onRestore(listing.id)}
-            className="hw-btn hw-btn-quiet absolute top-2 right-2 h-8 gap-1.5 px-3 text-[13px]"
-          >
-            <ArrowCounterClockwiseIcon size={13} weight="bold" />
-            Restore
-          </button>
-        ) : (
-          <button
-            type="button"
-            aria-pressed={saved}
-            aria-label={saved ? `Remove ${listing.title} from saved` : `Save ${listing.title}`}
-            onClick={() => onToggleSave(listing.id)}
-            className="press absolute top-1 right-1 grid size-10 place-items-center rounded-full"
-          >
-            <SaveHeart saved={saved} />
-          </button>
-        )}
-      </div>
-
-      <div className="hw-card-text relative flex flex-1 flex-col px-2 pt-3 pb-1.5">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 truncate text-[15px] leading-6 font-semibold">
-            <button
-              type="button"
-              onClick={open}
-              className="block max-w-full truncate text-left outline-none after:absolute after:inset-0 after:rounded-[var(--radius-card)] after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-accent"
-            >
-              {KIND_LABEL[listing.kind]} in {listing.location.neighbourhood}
-            </button>
-          </h3>
-          <ScoreChip value={view.scores.overall.value} className="shrink-0" />
+      <div className="flex h-full flex-col @[440px]/card:flex-row @[440px]/card:gap-4">
+        <div className="relative shrink-0 @[440px]/card:w-[38%] @[760px]/card:w-[300px]">
+          <PhotoFrame listing={listing} index={photoIndex} onIndexChange={setIndex} onOpen={open} priority={priority} />
+          {news && (
+            <span className="pointer-events-none absolute top-2 left-2 rounded-lg bg-sun px-2 py-1 text-[12px] leading-4 font-semibold text-ink">
+              {news}
+            </span>
+          )}
         </div>
-        <p className="flex min-w-0 items-center gap-1 text-[14px] leading-5 text-ink-2">
-          <span className="truncate">
-            {listing.title} · {listing.sizeM2} m² ·
-          </span>
-          <BicycleIcon size={14} weight="duotone" className="shrink-0 text-accent" aria-label="by bike to campus" />
-          <span className="tabular shrink-0">
-            {travel.approximate && "≈"}
-            {travel.bike} min
-          </span>
-        </p>
-        <p className="truncate text-[14px] leading-5 text-ink-2">
-          {availabilityLabel(listing, now)} · {termLabel(listing)}
-        </p>
-        <p className="mt-auto flex min-w-0 flex-wrap items-center gap-1.5 pt-2.5 text-[12px] leading-4 font-semibold">
-          {fit && <span className={cn("truncate rounded-md px-2 py-1", FIT_TONE[fit.tone])}>{fit.label}</span>}
-          <span className="truncate rounded-md bg-subtle px-2 py-1 font-medium text-ink-2">{billsLabel(view)}</span>
-        </p>
+
+        <div className="hw-card-text flex min-w-0 flex-1 flex-col px-2 pt-3 pb-1 @[440px]/card:px-0 @[440px]/card:pt-1.5 @[440px]/card:pr-1.5">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="min-w-0 truncate font-display text-[17px] leading-6 font-semibold tracking-[-0.015em]">
+              <button
+                type="button"
+                onClick={open}
+                className="block max-w-full truncate text-left outline-none after:absolute after:inset-0 after:rounded-[var(--radius-card)] after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-accent"
+              >
+                {KIND_LABEL[listing.kind]} in {listing.location.neighbourhood}
+              </button>
+            </h3>
+            <ScoreChip value={view.scores.overall.value} className="shrink-0" />
+          </div>
+          <p className="truncate text-[14px] leading-5 text-ink-2">
+            {listing.title} · {listing.sizeM2} m² · {termLabel(listing)}
+          </p>
+
+          {/* The three things everyone compares, as equal blocks. */}
+          <dl className="mt-3 grid grid-cols-3 gap-1.5">
+            <div className="min-w-0 rounded-[10px] bg-subtle px-2 py-2 @[600px]/card:px-2.5">
+              <dt className="sr-only">Price</dt>
+              <dd className="flex items-baseline gap-1 truncate">
+                {previousTotal !== null && <s className="tabular text-[12px] text-ink-3">{formatEUR(previousTotal)}</s>}
+                <span className="tabular font-display text-[17px] leading-5 font-bold tracking-[-0.02em]">
+                  {formatEUR(view.total)}
+                </span>
+              </dd>
+              <dd className="mt-0.5 truncate text-[12px] leading-4 text-ink-2">{shortBills(view)}</dd>
+            </div>
+            <div className="min-w-0 rounded-[10px] bg-subtle px-2 py-2 @[600px]/card:px-2.5">
+              <dt className="sr-only">Bike to campus</dt>
+              <dd className="flex items-center gap-1 truncate text-[15px] leading-5 font-semibold">
+                <BicycleIcon size={15} weight="duotone" className="shrink-0 text-accent" aria-hidden="true" />
+                <span className="tabular">
+                  {travel.approximate && "≈"}
+                  {travel.bike} min
+                </span>
+              </dd>
+              <dd className="mt-0.5 truncate text-[12px] leading-4 text-ink-2">to campus</dd>
+            </div>
+            <div className="min-w-0 rounded-[10px] bg-subtle px-2 py-2 @[600px]/card:px-2.5">
+              <dt className="sr-only">Move in</dt>
+              <dd className="truncate text-[15px] leading-5 font-semibold">
+                {isAvailableNow(listing.tenancy.availableFrom, now) ? "Now" : formatDay(listing.tenancy.availableFrom, now)}
+              </dd>
+              <dd className="mt-0.5 truncate text-[12px] leading-4 text-ink-2">
+                {isAvailableNow(listing.tenancy.availableFrom, now) ? "available" : "move in"}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+            {fit ? (
+              <span
+                className={cn(
+                  "min-w-0 truncate rounded-md px-2 py-1 text-[12px] leading-4 font-semibold",
+                  FIT_TONE[fit.tone],
+                )}
+              >
+                {fit.label}
+              </span>
+            ) : (
+              <span />
+            )}
+            {onRestore ? (
+              <button
+                type="button"
+                onClick={() => onRestore(listing.id)}
+                className="hw-btn hw-btn-quiet relative z-10 h-9 shrink-0 gap-1.5 px-3 text-[13px]"
+              >
+                <ArrowCounterClockwiseIcon size={13} weight="bold" />
+                Restore
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-pressed={saved}
+                aria-label={saved ? `Remove ${listing.title} from saved` : `Save ${listing.title}`}
+                onClick={() => onToggleSave(listing.id)}
+                className={cn(
+                  "hw-btn relative z-10 h-9 shrink-0 gap-1.5 px-3 text-[13px]",
+                  saved ? "bg-accent-soft text-accent-ink" : "hw-btn-quiet",
+                )}
+              >
+                <HeartIcon
+                  key={String(saved)}
+                  size={15}
+                  weight={saved ? "fill" : "bold"}
+                  className={cn(saved && "hw-pop text-accent")}
+                />
+                {saved ? "Saved" : "Save"}
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </article>
   );

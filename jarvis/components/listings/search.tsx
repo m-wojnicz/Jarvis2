@@ -633,8 +633,8 @@ function useContentHeight() {
   return { ref, height };
 }
 
-export function SearchPill(props: SearchProps) {
-  const { criteria, now } = props;
+export function SearchPill(props: SearchProps & { count: number }) {
+  const { criteria, now, count } = props;
   const [active, setActive] = useState<Segment | null>(null);
   // Panel content (two calendar months, histogram) renders on first open, not during hydration.
   const [everOpened, setEverOpened] = useState(false);
@@ -672,10 +672,14 @@ export function SearchPill(props: SearchProps) {
   }, [active]);
 
   const budgetChip = criteria.budget === null ? "any budget" : formatEUR(criteria.budget);
-  const segments: Array<{ key: Segment; lead: string; value: string; label: string; title: string }> = [
+  const segments: Array<{ key: Segment; lead: React.ReactNode; value: string; label: string; title: string }> = [
     {
       key: "university",
-      lead: "Homes near",
+      lead: (
+        <>
+          <NumberFlow value={count} className="tabular" /> {count === 1 ? "home" : "homes"} near
+        </>
+      ),
       value: universityById(criteria.university).short,
       label: "University",
       title: universityById(criteria.university).name,
@@ -700,25 +704,13 @@ export function SearchPill(props: SearchProps) {
 
   return (
     <div ref={rootRef} className="relative" data-active={active ? "" : undefined}>
-      {/* A sentence you fill in: each blue chip opens its panel. */}
-      <div
-        role="group"
-        aria-label="Your search"
-        className={cn(
-          "relative flex h-[54px] items-center rounded-2xl bg-surface pr-2 pl-2 text-[15px] transition-[box-shadow] duration-200 xl:pl-4",
-          active
-            ? "shadow-[inset_0_0_0_1.5px_var(--color-accent)]"
-            : "shadow-[inset_0_0_0_1px_var(--color-line),var(--shadow-lift)]",
-        )}
-      >
-        <MagnifyingGlassIcon size={17} weight="bold" className="mr-1.5 ml-1.5 shrink-0 text-ink-3 xl:hidden" />
+      {/* The page heading is the search: a sentence whose blue words open their panel. */}
+      <h1 className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 font-display text-[34px] leading-[48px] font-bold tracking-[-0.03em] xl:text-[40px] xl:leading-[54px]">
         {segments.map((seg) => {
           const isActive = active === seg.key;
           return (
-            <span key={seg.key} className="flex min-w-0 items-center">
-              <span aria-hidden="true" className="mx-1 hidden whitespace-nowrap text-ink-2 xl:inline">
-                {seg.lead}
-              </span>
+            <span key={seg.key} className="flex min-w-0 items-center gap-x-2.5">
+              <span className="whitespace-nowrap">{seg.lead}</span>
               <button
                 type="button"
                 aria-expanded={isActive}
@@ -727,23 +719,23 @@ export function SearchPill(props: SearchProps) {
                 title={seg.title}
                 onClick={(e) => open(seg.key, e.timeStamp)}
                 className={cn(
-                  "press mx-0.5 flex h-9 max-w-[190px] min-w-0 items-center gap-1 rounded-[10px] px-2.5 font-semibold transition-[background-color,color] duration-150",
+                  "flex h-12 max-w-[420px] min-w-0 items-center gap-2 rounded-2xl px-3.5 tracking-[-0.025em] transition-[background-color,color,box-shadow,translate] duration-150 ease-[var(--ease-out)] xl:h-[54px]",
                   isActive
-                    ? "bg-accent text-white"
-                    : "bg-accent-soft text-accent-ink [@media(hover:hover)]:hover:bg-[#dbe2ff]",
+                    ? "bg-accent text-white shadow-[3px_3px_0_var(--color-accent-deep)]"
+                    : "bg-accent-soft text-accent-ink shadow-[3px_3px_0_rgb(30_27_24/0.1)] active:translate-x-px active:translate-y-px [@media(hover:hover)]:hover:shadow-[3px_3px_0_rgb(30_27_24/0.18)]",
                 )}
               >
                 <span className="truncate">{seg.value}</span>
                 <CaretDownIcon
-                  size={11}
+                  size={18}
                   weight="bold"
-                  className={cn("shrink-0 transition-transform duration-200", isActive && "rotate-180")}
+                  className={cn("shrink-0 opacity-70 transition-transform duration-200", isActive && "rotate-180")}
                 />
               </button>
             </span>
           );
         })}
-      </div>
+      </h1>
 
       {/* Always mounted: opening is a CSS transition, never a mount + measure. */}
       <div
@@ -752,7 +744,7 @@ export function SearchPill(props: SearchProps) {
         aria-label={active ? PANEL_TITLES[active] : undefined}
         inert={!active}
         className={cn(
-          "absolute top-full left-1/2 z-10 mt-3 w-[min(720px,calc(100vw-48px))] origin-top -translate-x-1/2 rounded-3xl bg-surface shadow-[var(--shadow-sheet)]",
+          "absolute top-full left-0 z-10 mt-4 w-[min(720px,calc(100vw-48px))] origin-top-left rounded-3xl bg-surface shadow-[var(--shadow-sheet)]",
           "transition-[opacity,scale,visibility] duration-200 ease-[var(--ease-out)]",
           active ? "visible scale-100 opacity-100" : "invisible scale-[0.98] opacity-0",
         )}
