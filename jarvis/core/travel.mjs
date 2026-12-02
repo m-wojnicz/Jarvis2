@@ -2,7 +2,8 @@ import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {setTimeout as wait} from 'node:timers/promises';
 import {CAMPUSES, streetTablePlan, streetTableURL, parseStreetTable, tableRoute, campusTravelTimes, nearbyCampuses, nearDelftRail} from './university-travel.mjs';
-import {STUDENT_CITIES} from '../lib/universities.ts';
+import {STUDENT_CITIES, UNIVERSITIES, regionBox, inRegionBox} from '../lib/universities.ts';
+import {TRANSITOUS_BATCH, TRANSITOUS_TTL_MS, TRANSITOUS_VERSION, campusMatrix, sampleArrivals, transitousConfig} from './transitous.mjs';
 
 const MINUTE = 60_000;
 const DAY = 1440 * MINUTE;
@@ -323,6 +324,49 @@ function options(listing,record) {
   return {input,key,listed,origin,manual:!!record?.manual};
 }
 
+/** Campuses whose student-city feed includes this home: the ones its transit times are needed for. */
+const REGION_BOXES = new Map(STUDENT_CITIES.map(city => [city.id, regionBox(city.id)]));
+export function transitCampuses(origin) {
+  return CAMPUSES.filter(campus => {
+    const region = UNIVERSITIES.find(u => u.id === campus.id)?.region;
+    const box = region && REGION_BOXES.get(region);
+    return box && inRegionBox(box, origin.lat, origin.lon);
+  });
+}
+const originStamp = origin => `${origin.lat.toFixed(5)},${origin.lon.toFixed(5)}`;
+
+/**
+ * Timetable times (Transitous) laid over the street-routed ones: public transport time, transfers
+ * and the faster-with-more-transfers options; cycling and walking from its route when the street
+ * router has none yet.
+ */
+export function mergeTransitous(times, record) {
+  const t = record?.transitous;
+  const origin = record?.result?.origin;
+  if (!t?.byCampus || t.version !== TRANSITOUS_VERSION || !point(origin) || t.stamp !== originStamp(origin)) return times;
+  const out = {...(times ?? {})};
+  for (const [id, r] of Object.entries(t.byCampus)) {
+    const base = out[id];
+    const campus = CAMPUSES.find(c => c.id === id);
+    // Past the bike router's one-hour cap there is no cycling route: estimate it from distance.
+    const routedKm = base?.km ?? r.km;
+    const km = value(routedKm) ? routedKm : campus ? Math.round(metres(origin, campus) * 1.3 / 100) / 10 : null;
+    const bike = base?.bike ?? r.bike ?? (value(km) ? Math.round(km / 15 * 60 + 1) : null);
+    if (!value(km) || !value(bike)) continue;
+    out[id] = {
+      walk: base?.walk ?? Math.max(1, Math.round(km / 4.8 * 60)),
+      bike, km: Math.round(km * 10) / 10,
+      transit: r.transit ?? null,
+      transfers: r.transfers ?? null,
+      transitOptions: Array.isArray(r.options) ? r.options : [],
+      approximate: base?.approximate ?? (origin.precision !== 'address' || !value(routedKm)),
+      source: 'routed',
+      transitSource: 'timetable',
+    };
+  }
+  return out;
+}
+
 function currentTravelTimes(cached, now) {
   if (!cached?.travelTimes) return undefined;
   if (!cached.transitEnabled || Date.parse(cached.sampleDeparture) > now) return cached.travelTimes;
@@ -343,7 +387,7 @@ export function travelDisplay(listing, record, {
     status:cached?.status || (input||origin?'ready':'needs_location'),
     origin:cached?.origin || origin || fallbackOrigin(input), manual, hasListingLocation:!!(listed||origin),
     destinations:cached?.destinations || CAMPUSES.map(campus=>({...campus,routes:{}})),
-    travelTimes:currentTravelTimes(cached, now()),
+    travelTimes:cached ? mergeTransitous(currentTravelTimes(cached, now()), record) : undefined,
     sampleDeparture:cached?.sampleDeparture,
     checkedAt:cached?.checkedAt,
     isStale:!!cached && (cached.mapVersion!==MAP_VERSION || cached.campusSignature!==CAMPUS_SIGNATURE || now()>=record.expires ||
@@ -356,6 +400,9 @@ export function createTravelService(db,{
   // PDOK Locatieserver is a government API built for this; a lighter pace than the volunteer OSRM.
   geocodeInterval=Math.min(streetInterval,400),
   osrmDaily=OSRM_DAILY,
+  transitous=transitousConfig(),
+  transitousInterval=Number(process.env.HOUSEWATCH_TRANSITOUS_INTERVAL_MINUTES ?? 120)*MINUTE,
+  transitousPace=1200,
 }={}) {
   const active = new Map();
   const placesPending = new Map();
@@ -499,7 +546,8 @@ export function createTravelService(db,{
     const streetExpires=reuse ? saved.streetExpires : at+7*DAY;
     const result={status:'checked',origin,destinations:rows,travelTimes,transitEnabled:!!motisBase,mapVersion:MAP_VERSION,campusSignature:CAMPUS_SIGNATURE,
       checkedAt:new Date(at).toISOString(),sampleDeparture:motisBase?new Date(departure).toISOString():undefined};
-    const record={key,manual,expires,streetExpires,streetTables:{key:tableKey,walk,bike},result};
+    const record={key,manual,expires,streetExpires,streetTables:{key:tableKey,walk,bike},result,
+      ...(saved?.key===key && saved.transitous ? {transitous:saved.transitous} : {})};
     await db.setConfig(storage,record);
     return show(latest,record);
   }
@@ -535,7 +583,7 @@ export function createTravelService(db,{
       const places=await catalog(origin);
       const campuses=nearbyCampuses(origin);
       const destinations=[...campuses,nearest(places,origin,'gym'),nearest(places,origin,'supermarket')].filter(Boolean);
-      ready.push({listing,storage,manual,key,origin,campuses,destinations});
+      ready.push({listing,storage,manual,key,origin,campuses,destinations,saved});
     }
     // The Delft rail model needs Delft station rows: route homes near Delft in their own tables.
     const delftRail=item=>!motisBase && nearDelftRail(item.origin);
@@ -563,7 +611,7 @@ export function createTravelService(db,{
     const departure=sampleDeparture(now());
     const states=[];
     for(const [index,item] of chunk.entries()) {
-      const {listing,storage,manual,key,origin,campuses,destinations,columns}=item;
+      const {listing,storage,manual,key,origin,campuses,destinations,columns,saved}=item;
       const own=motisBase && routed ? await Promise.all(destinations.map(destination=>transitRoute(fetcher,motisBase,origin,destination,departure)
         .catch(()=>({status:'unavailable'})))) : undefined;
       const transit=own ? union.map((_,column)=>own[columns.indexOf(column)]) : undefined;
@@ -585,7 +633,8 @@ export function createTravelService(db,{
       const expires=Math.min(at+cacheDuration,motisBase?departure:Infinity);
       const result={status:'checked',origin,destinations:rows,travelTimes,transitEnabled:!!motisBase,mapVersion:MAP_VERSION,campusSignature:CAMPUS_SIGNATURE,
         checkedAt:new Date(at).toISOString(),sampleDeparture:motisBase?new Date(departure).toISOString():undefined};
-      await db.setConfig(storage,{key,manual,expires,streetExpires:at+7*DAY,result});
+      await db.setConfig(storage,{key,manual,expires,streetExpires:at+7*DAY,result,
+        ...(saved?.key===key && saved.transitous ? {transitous:saved.transitous} : {})});
       states.push([listing.id,routed && !limited ? 'updated' : 'deferred']);
     }
     return states;
@@ -608,5 +657,83 @@ export function createTravelService(db,{
     }
     return attempted;
   }
-  return {display,summary,check,checkMany,warmCatalogs};
+  /**
+   * Public transport and cycling times from Transitous for every home that lacks fresh ones, grouped
+   * by campus so one request covers up to TRANSITOUS_BATCH homes. Runs at most every
+   * `transitousInterval`, stops at `deadline` or the daily request cap, and resumes next time.
+   */
+  async function transitPass(listings,{deadline=Infinity,force=false}={}) {
+    if(!transitous) return {transitous:'off'};
+    const stateKey='travel.transitous';
+    const state=await db.getConfig(stateKey,{});
+    const today=new Date(now()).toISOString().slice(0,10);
+    let used=state.day===today ? state.count ?? 0 : 0;
+    if(state.resumeAt>now()) return {transitous:'paused'};
+    if(!force && state.lastPass && now()-state.lastPass<transitousInterval) return {transitous:'waiting'};
+    const homes=new Map(), byCampus=new Map();
+    for(const listing of listings) {
+      if(!listing || listing.listing_kind==='general_lead' || listing.availability==='unavailable') continue;
+      const storage='travel.listing.'+listing.id;
+      const saved=await db.getConfig(storage);
+      if(saved?.manual) continue; // a private origin stays on this device's own check
+      const {key,origin:listed}=options(listing,{manual:null});
+      if(!key) continue;
+      const origin=saved?.key===key && point(saved.result?.origin) ? saved.result.origin : listed;
+      if(!point(origin)) continue;
+      const t=saved?.key===key ? saved.transitous : null;
+      const fresh=t && t.version===TRANSITOUS_VERSION && t.stamp===originStamp(origin) && now()-Date.parse(t.at)<TRANSITOUS_TTL_MS;
+      const have=fresh ? t.byCampus : {};
+      const missing=transitCampuses(origin).filter(campus=>!(campus.id in have));
+      if(!missing.length) continue;
+      homes.set(listing.id,{storage,key,origin,keep:have,found:{}});
+      for(const campus of missing) {
+        if(!byCampus.has(campus.id)) byCampus.set(campus.id,{campus,ids:[]});
+        byCampus.get(campus.id).ids.push(listing.id);
+      }
+    }
+    const arrivals=sampleArrivals(now());
+    let requests=0, stopped=null;
+    // Campuses with the most homes waiting first: each request then does the most good.
+    for(const {campus,ids} of [...byCampus.values()].sort((a,b)=>b.ids.length-a.ids.length)) {
+      for(let start=0;start<ids.length && !stopped;start+=TRANSITOUS_BATCH) {
+        if(now()>=deadline) { stopped='deadline'; break; }
+        if(used+3>transitous.daily) { stopped='daily cap'; break; }
+        const chunk=ids.slice(start,start+TRANSITOUS_BATCH);
+        let rows;
+        try {
+          rows=await campusMatrix(fetcher,transitous,campus,chunk.map(id=>homes.get(id).origin),arrivals);
+        } catch {
+          used+=3;
+          await db.setConfig(stateKey,{...state,day:today,count:used,resumeAt:now()+30*MINUTE});
+          stopped='provider error';
+          break;
+        }
+        used+=3; requests+=3;
+        chunk.forEach((id,i)=>{ homes.get(id).found[campus.id]=rows[i]; });
+        await wait(transitousPace);
+      }
+      if(stopped) break;
+    }
+    let updated=0;
+    const at=new Date(now()).toISOString();
+    for(const home of homes.values()) {
+      if(!Object.keys(home.found).length) continue;
+      const saved=await db.getConfig(home.storage);
+      const byCampus={...home.keep,...home.found};
+      const transitousData={version:TRANSITOUS_VERSION,stamp:originStamp(home.origin),at:Object.keys(home.keep).length ? saved?.transitous?.at ?? at : at,arrival:arrivals[1],byCampus};
+      // A home the street router hasn't reached yet gets a minimal record: it is shown, and
+      // still routed (it reads as stale) the next time it's queued.
+      const record=saved?.key===home.key ? {...saved,transitous:transitousData} : {
+        key:home.key,manual:null,expires:0,streetExpires:0,transitous:transitousData,
+        result:{status:'checked',origin:home.origin,destinations:[],travelTimes:{},transitEnabled:false,
+          mapVersion:MAP_VERSION,campusSignature:CAMPUS_SIGNATURE,checkedAt:at},
+      };
+      await db.setConfig(home.storage,record);
+      updated++;
+    }
+    await db.setConfig(stateKey,{day:today,count:used,lastPass:stopped==='provider error' ? state.lastPass : now(),
+      ...(stopped==='provider error' ? {resumeAt:now()+30*MINUTE} : {})});
+    return {transitous:stopped ?? 'done',transitRequests:requests,transitHomes:updated,transitWaiting:[...homes.values()].filter(h=>!Object.keys(h.found).length).length};
+  }
+  return {display,summary,check,checkMany,warmCatalogs,transitPass};
 }

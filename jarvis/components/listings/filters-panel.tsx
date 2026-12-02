@@ -149,6 +149,14 @@ const MODES: Array<{ value: CommuteMode; label: string }> = [
   { value: "walk", label: "Walk" },
 ];
 
+const CHANGES: Array<{ value: number | null; label: string }> = [
+  { value: null, label: "Any" },
+  { value: 0, label: "Direct only" },
+  { value: 1, label: "At most 1" },
+];
+
+const COMMUTE_MINUTES = { bike: [10, 15, 20, 30], transit: [15, 20, 30, 45], walk: [15, 20, 30, 40] } as const;
+
 const TENANTS: Array<{ value: TenantKind | null; label: string }> = [
   { value: null, label: "Anyone" },
   { value: "bsc", label: "BSc student" },
@@ -192,6 +200,13 @@ export function FiltersPanel({
   universityName?: string;
 }) {
   const set = <K extends keyof Filters>(key: K, value: Filters[K]) => onChange({ ...filters, [key]: value });
+  // Each mode has its own minute options: a limit that isn't one of them moves to the nearest.
+  const changeMode = (mode: CommuteMode) => {
+    const options: readonly number[] = COMMUTE_MINUTES[mode];
+    const max = filters.maxCommute;
+    const nearest = max === null || options.includes(max) ? max : options.reduce((a, b) => (Math.abs(b - max) < Math.abs(a - max) ? b : a));
+    onChange({ ...filters, commuteMode: mode, maxCommute: nearest });
+  };
   const active = countActiveFilters(filters);
   const toggleKind = (k: ListingKind) =>
     set("kinds", filters.kinds.includes(k) ? filters.kinds.filter((x) => x !== k) : [...filters.kinds, k]);
@@ -246,16 +261,29 @@ export function FiltersPanel({
         </div>
       </Section>
 
-      <Section title={`Time to ${universityName}`} hint="Door to door, routed by bike and on foot. Public transport uses timetable data where the source has it.">
-        <Choice label="Travel by" value={filters.commuteMode} options={MODES} onChange={(v) => set("commuteMode", v)} />
+      <Section
+        title={`Time to ${universityName}`}
+        hint="Door to door. Public transport is routed on the timetable, arriving by 9:00 on a weekday; homes without a timetable route yet use an estimate."
+      >
+        <Choice label="Travel by" value={filters.commuteMode} options={MODES} onChange={changeMode} />
         <Row label="At most">
           <Choice
             label="Maximum travel time"
             value={filters.maxCommute}
-            options={minutes(filters.commuteMode === "walk" ? [15, 20, 30, 40] : [10, 15, 20, 30])}
+            options={minutes([...COMMUTE_MINUTES[filters.commuteMode]])}
             onChange={(v) => set("maxCommute", v)}
           />
         </Row>
+        {filters.commuteMode === "transit" && (
+          <Row label="Changes">
+            <Choice
+              label="Changes between trains, trams and buses"
+              value={filters.maxTransfers ?? null}
+              options={CHANGES}
+              onChange={(v) => set("maxTransfers", v)}
+            />
+          </Row>
+        )}
       </Section>
 
       <Section title="Nearby" hint="Walking time to the nearest supermarket and gym.">

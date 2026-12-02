@@ -26,8 +26,24 @@ export interface TravelEstimate {
   transit: number | null;
   /** True when the source only gave a street or postcode. */
   approximate: boolean;
-  /** True when the transit time is a rail-based estimate rather than a timetable route. */
+  /** True when the transit time is an estimate rather than a timetable route. */
   transitEstimated?: boolean;
+  /** Transfers on the fastest trip; null or absent when unknown (estimates). */
+  transfers?: number | null;
+  /** [minutes, transfers] trade-offs from the timetable, fewest transfers first. */
+  transitOptions?: Array<[number, number]>;
+}
+
+/**
+ * Door-to-door public transport without timetable data: bus/tram at ~14 km/h plus walking and
+ * waiting for short trips, train at ~60 km/h plus ~18 minutes around the stations for long ones.
+ * Null within walking distance. Same model as the collector's fallback (core/university-travel.mjs).
+ */
+export function estimateTransitMinutes(km: number) {
+  if (!Number.isFinite(km) || km < 0 || km <= 1.2) return null;
+  const local = (km / 14) * 60 + 9;
+  const rail = (km / 60) * 60 + 18;
+  return Math.round(km <= 8 ? local : Math.min(local, rail));
 }
 
 export function estimateTravel(
@@ -36,11 +52,13 @@ export function estimateTravel(
   transit: number | null = null,
 ): TravelEstimate {
   const km = distanceKm(from, to) * ROUTE_FACTOR;
+  const estimated = transit === null ? estimateTransitMinutes(km) : null;
   return {
     km,
     walk: Math.max(1, Math.round((km / WALK_KMH) * 60)),
     bike: Math.max(2, Math.round((km / BIKE_KMH) * 60 + BIKE_OVERHEAD_MIN)),
-    transit,
+    transit: transit ?? estimated,
+    transitEstimated: transit === null,
     approximate: from.precision !== undefined && from.precision !== "exact",
   };
 }

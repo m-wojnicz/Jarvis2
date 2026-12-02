@@ -1,6 +1,14 @@
 "use client";
 
-import { ArrowCounterClockwiseIcon, BicycleIcon, CaretLeftIcon, CaretRightIcon, HeartIcon } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwiseIcon,
+  BicycleIcon,
+  BusIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  HeartIcon,
+  PersonSimpleWalkIcon,
+} from "@phosphor-icons/react";
 import useEmblaCarousel from "embla-carousel-react";
 import Image from "next/image";
 import { memo, useCallback, useEffect, useState } from "react";
@@ -8,6 +16,8 @@ import { cn } from "@/lib/cn";
 import { cursorStore, hoverStore, pointerIntent, useIsCursor } from "@/lib/hover-store";
 import { formatDay, formatEUR, formatMonths, isAvailableNow } from "@/lib/listings/format";
 import { outsideReason, type ListingView } from "@/lib/listings/match";
+import type { CommuteMode } from "@/lib/listings/query";
+import { minutesText, secondaryMode, transfersText } from "@/lib/listings/travel-text";
 import type { Listing } from "@/lib/listings/types";
 
 export const KIND_LABEL: Record<Listing["kind"], string> = {
@@ -249,7 +259,12 @@ export interface ListingCardProps {
   onPhotoIndex: (id: string, i: number) => void;
   /** Passed list: show Restore instead of the heart. */
   onRestore?: (id: string) => void;
+  /** The way you travel (the commute filter): shown first, with a second mode underneath. */
+  commute?: CommuteMode;
 }
+
+const MODE_ICON = { bike: BicycleIcon, transit: BusIcon, walk: PersonSimpleWalkIcon } as const;
+const MODE_WORD = { bike: "by bike", transit: "by public transport", walk: "on foot" } as const;
 
 export const ListingCard = memo(function ListingCard({
   view,
@@ -261,8 +276,16 @@ export const ListingCard = memo(function ListingCard({
   onOpen,
   onPhotoIndex,
   onRestore,
+  commute = "bike",
 }: ListingCardProps) {
   const { listing, travel } = view;
+  const second = secondaryMode(commute);
+  const MainIcon = MODE_ICON[commute];
+  const SecondIcon = MODE_ICON[second];
+  const mainText = minutesText(travel, commute);
+  // The address's "≈" is already on the first line; the second keeps it only for an estimated transit time.
+  const secondText = minutesText({ ...travel, approximate: false }, second);
+  const changes = commute === "transit" ? transfersText(travel.transfers) : null;
   const news = newsFor(view);
   const fit = fitFor(view, now);
   const open = useCallback(() => onOpen(listing.id), [onOpen, listing.id]);
@@ -319,7 +342,7 @@ export const ListingCard = memo(function ListingCard({
           </p>
 
           {/* The three things everyone compares, as equal blocks. */}
-          <dl className="mt-3 grid grid-cols-3 gap-1.5">
+          <dl className="mt-3 grid grid-cols-[1fr_1.4fr_1fr] gap-1.5">
             <div className="min-w-0 rounded-[10px] bg-subtle px-2 py-2 @[600px]/card:px-2.5">
               <dt className="sr-only">Price</dt>
               <dd className="flex items-baseline gap-1 truncate">
@@ -331,15 +354,17 @@ export const ListingCard = memo(function ListingCard({
               <dd className="mt-0.5 truncate text-[12px] leading-4 text-ink-2">{shortBills(view)}</dd>
             </div>
             <div className="min-w-0 rounded-[10px] bg-subtle px-2 py-2 @[600px]/card:px-2.5">
-              <dt className="sr-only">Bike to campus</dt>
+              <dt className="sr-only">To campus {MODE_WORD[commute]}</dt>
               <dd className="flex items-center gap-1 truncate text-[15px] leading-5 font-semibold">
-                <BicycleIcon size={15} weight="duotone" className="shrink-0 text-accent" aria-hidden="true" />
-                <span className="tabular">
-                  {travel.approximate && "≈"}
-                  {travel.bike} min
-                </span>
+                <MainIcon size={15} weight="duotone" className="shrink-0 text-accent" aria-hidden="true" />
+                <span className="tabular">{mainText === null ? "No trip" : `${mainText} min`}</span>
               </dd>
-              <dd className="mt-0.5 truncate text-[12px] leading-4 text-ink-2">to campus</dd>
+              <dt className="sr-only">{MODE_WORD[second]}</dt>
+              <dd className="mt-0.5 flex min-w-0 items-center gap-1 text-[12px] leading-4 text-ink-2">
+                {changes && <span className="mr-0.5 shrink-0 font-semibold text-ink">{changes}</span>}
+                <SecondIcon size={13} weight="bold" className="shrink-0" aria-hidden="true" />
+                <span className="tabular truncate">{secondText === null ? "no trip" : `${secondText} min`}</span>
+              </dd>
             </div>
             <div className="min-w-0 rounded-[10px] bg-subtle px-2 py-2 @[600px]/card:px-2.5">
               <dt className="sr-only">Move in</dt>

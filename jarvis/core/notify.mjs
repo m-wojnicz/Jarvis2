@@ -17,7 +17,7 @@ const MAX_IN_DIGEST = 8;
 /** The site shows homes around the chosen campus; alerts stay within the same radius. */
 export const ALERT_RADIUS_KM = 35;
 
-const site = () => (process.env.HOUSEWATCH_SITE_URL || 'https://housewatch-one.vercel.app').replace(/\/$/, '');
+const site = () => (process.env.HOUSEWATCH_SITE_URL || 'https://jarvis2-ebon.vercel.app').replace(/\/$/, '');
 
 let libPromise = null;
 /** The app's matching modules, imported through the TypeScript resolve hooks. */

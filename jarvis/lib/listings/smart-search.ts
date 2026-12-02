@@ -22,6 +22,8 @@ export type UnderstoodKind = "where" | "when" | "price" | "type" | "travel" | "n
 export interface Understood {
   kind: UnderstoodKind;
   label: string;
+  /** Travel chips: which way, for the icon. */
+  mode?: CommuteMode;
 }
 
 export interface SmartQuery {
@@ -274,6 +276,7 @@ const SORT_LABEL: Partial<Record<SortKey, string>> = {
   "price-desc": "Most expensive first",
   newest: "Newest first",
   closest: "Closest to campus first",
+  transit: "Quickest by public transport first",
   score: "Highest score first",
 };
 const eur = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -342,7 +345,7 @@ export function parseSmartQuery(text: string, ctx: ParseContext): SmartQuery {
     if (!d) return false;
     q.moveIn = d;
   });
-  rule(w(String.raw`asap|as\s+soon\s+as\s+possible|immediately|right\s+(?:away|now)|(?:available\s+)?now|today|direct|per\s+direct`), () => {
+  rule(w(String.raw`asap|as\s+soon\s+as\s+possible|immediately|right\s+(?:away|now)|(?:available\s+)?now|today|(?<!only\s)direct(?!\s+(?:only|trains?|trams?|bus(?:es)?|metro|connection|route|trip|ride|line)\b)|per\s+direct`), () => {
     q.moveIn = today;
   });
   rule(w(String.raw`next\s+month`), () => {
@@ -408,6 +411,22 @@ export function parseSmartQuery(text: string, ctx: ParseContext): SmartQuery {
   rule(w(String.raw`(?:near|close\s+to|next\s+to|by|with|walking\s+distance\s+(?:to|from)|around\s+the\s+corner\s+from)\s+(?:a\s+|the\s+)?(${SUPER}|${GYM})(?:\s+(?:nearby|close\s+by|around\s+the\s+corner))?|(${SUPER}|${GYM})\s+(?:nearby|close\s+by|close|around\s+the\s+corner)`), (m) =>
     nearby(m[1] ?? m[2], 10),
   );
+
+  // Changes on public transport. A bare "direct" isn't enough: "direct beschikbaar" means available now.
+  const TRANSFER = String.raw`(?:transfers?|changes?|overstap(?:pen)?)`;
+  rule(w(String.raw`(?:direct|straight)\s+(?:trains?|trams?|bus(?:es)?|metro|connection|route|trip|ride|line)|direct\s+only|only\s+direct|no\s+${TRANSFER}|without\s+(?:any\s+)?(?:${TRANSFER}|changing|switching)|(?:zonder|geen)\s+overstap(?:pen)?|zero\s+${TRANSFER}`), () => {
+    filters.commuteMode = "transit";
+    filters.maxTransfers = 0;
+  });
+  rule(w(String.raw`(?:max(?:imum)?|at\s+most|up\s+to|no\s+more\s+than|only|just)\s+(?:1|one)\s+${TRANSFER}|(?:1|one)\s+${TRANSFER}(?:\s+(?:max(?:imum)?|at\s+most|tops))?|(?:max(?:imaal)?\s+)?(?:1|één|een)\s+keer\s+overstappen`), () => {
+    filters.commuteMode = "transit";
+    filters.maxTransfers = 1;
+  });
+  // Quickest by public transport, before a bare mode ("by train") or "shortest commute" claims the words.
+  rule(w(String.raw`(?:quickest|fastest|shortest)\s+(?:(?:by|on)\s+(?:the\s+)?)?(?:public\s+transport(?:ation)?|ov|trains?|trams?|bus|metro|transit)(?:\s+(?:ride|trip|commute|journey))?`), () => {
+    filters.commuteMode = "transit";
+    q.sort = "transit";
+  });
 
   // Travel time to campus.
   rule(w(String.raw`(?:(?:by|on|per)\s+)?(${MODE_RE})\s+(?:of\s+)?${UPTO}?${MINUTES}(?:\s+(?:from|to|of)\s+${CAMPUS})?`), (m) => {
@@ -536,7 +555,8 @@ export function parseSmartQuery(text: string, ctx: ParseContext): SmartQuery {
 
   /* ---------------- describe ---------------- */
 
-  const say = (kind: UnderstoodKind, label: string) => q.understood.push({ kind, label });
+  const say = (kind: UnderstoodKind, label: string, mode?: CommuteMode) =>
+    q.understood.push(mode ? { kind, label, mode } : { kind, label });
   const day = (d: string) => (d.slice(0, 4) === today.slice(0, 4) || +d.slice(0, 4) === +today.slice(0, 4) + 1 ? dayLabel : dayYearLabel).format(new Date(`${d}T12:00:00Z`));
   if (q.university) {
     const u = ctx.universities.find((x) => x.id === q.university);
@@ -549,8 +569,10 @@ export function parseSmartQuery(text: string, ctx: ParseContext): SmartQuery {
     const flexLabel = q.moveInFlexDays === 30 ? " (flexible)" : q.moveInFlexDays === 0 ? " (exact)" : "";
     say("when", q.moveOut ? `${from}${flexLabel} until ${day(q.moveOut)}` : q.moveOut === null && noEnd ? `${from}${flexLabel}, no end date` : `${from}${flexLabel}`);
   }
-  if (filters.maxCommute != null) say("travel", `≤ ${filters.maxCommute} min ${MODE_LABEL[filters.commuteMode ?? "bike"]}`);
-  else if (filters.commuteMode) say("travel", `Travel times ${MODE_LABEL[filters.commuteMode]}`);
+  const mode = filters.commuteMode ?? "bike";
+  if (filters.maxCommute != null) say("travel", `≤ ${filters.maxCommute} min ${MODE_LABEL[mode]}`, mode);
+  else if (filters.commuteMode && filters.maxTransfers == null && q.sort !== "transit") say("travel", `Travel times ${MODE_LABEL[mode]}`, mode);
+  if (filters.maxTransfers != null) say("travel", filters.maxTransfers === 0 ? "Direct trips only" : "At most 1 change", "transit");
   if (filters.maxSupermarketWalk != null) say("nearby", `Supermarket ≤ ${filters.maxSupermarketWalk} min walk`);
   if (filters.maxGymWalk != null) say("nearby", `Gym ≤ ${filters.maxGymWalk} min walk`);
   if (filters.minSize != null) say("home", `${filters.minSize} m² or more`);

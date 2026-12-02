@@ -61,6 +61,7 @@ export async function runCollector(store, {
   let travelFailed = 0;
   let travelDeferred = 0;
   let ai = {};
+  let transit = {};
   try {
     const limit = budget();
     // Discovery may start new sources/pages for at most ~45% of the run.
@@ -117,6 +118,12 @@ export async function runCollector(store, {
     if (pending.length) await store.setConfig(queueKey, remaining);
     // Amenity catalogs for cities that lack one (two per run; each is one Overpass query).
     if (travel.warmCatalogs) await travel.warmCatalogs(2).catch(() => []);
+    // Public transport + cycling times from Transitous, batched per campus, every couple of hours.
+    if (travel.transitPass && left() > 120_000) {
+      transit = await travel.transitPass(await store.getListings(), { deadline: Date.now() + Math.min(120_000, left() - 100_000) })
+        .catch((error) => ({ transitous: 'failed', transitError: String(error?.message ?? error).slice(0, 120) }));
+      mark(`transit ${transit.transitous} (${transit.transitRequests ?? 0} requests, ${transit.transitHomes ?? 0} homes)`);
+    }
     // Enrichment only: the pass logs and swallows its own failures.
     ai = left() > 60_000 ? await aiPass(store, result.aiIds ?? []) : { aiSkipped: 'out of time' };
     mark('ai done');
@@ -125,7 +132,7 @@ export async function runCollector(store, {
     await store.finishCollectorRun(id, { ...counts, error: 'Collection interrupted.' });
     throw error;
   }
-  const revalidated = counts.added || counts.changed || travelUpdated || ai.aiUpdated
+  const revalidated = counts.added || counts.changed || travelUpdated || ai.aiUpdated || transit.transitHomes
     ? await notifyRevalidation(fetcher, revalidateUrl, revalidateToken)
     : null;
   // New-home alerts (email digest + web push). Never fails the collection.
@@ -138,5 +145,5 @@ export async function runCollector(store, {
       console.error('Alerts failed:', String(error?.message ?? error).slice(0, 200));
     }
   }
-  return { ...counts, travelChecked, travelUpdated, travelFailed, travelDeferred, ...ai, revalidated, ...alerts };
+  return { ...counts, travelChecked, travelUpdated, travelFailed, travelDeferred, ...transit, ...ai, revalidated, ...alerts };
 }

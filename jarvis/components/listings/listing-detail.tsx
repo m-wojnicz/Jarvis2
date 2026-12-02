@@ -25,6 +25,7 @@ import { formatDay, formatEUR, formatMonths, formatRelative } from "@/lib/listin
 import { estimateTravel, formatKm } from "@/lib/listings/geo";
 import type { CheckStatus, ListingView } from "@/lib/listings/match";
 import type { Score } from "@/lib/listings/scores";
+import { fewerChangesText, minutesText, transfersText } from "@/lib/listings/travel-text";
 import type { FlagField, Listing, SourceKind, TenantKind, TriState } from "@/lib/listings/types";
 import { KIND_LABEL, SaveHeart, ScoreChip, availabilityLabel, billsLabel } from "./listing-card";
 
@@ -560,10 +561,17 @@ function TravelSection({ view, university }: { view: ListingView; university: st
   const { travel, listing } = view;
   const approx = travel.approximate;
   const gym = estimateTravel(listing.location, listing.nearestGym);
+  const timetable = !travel.transitEstimated && travel.transit !== null;
+  const changes = timetable ? transfersText(travel.transfers) : null;
   const modes = [
-    { icon: BicycleIcon, label: "Cycling", value: travel.bike },
-    { icon: BusIcon, label: travel.transitEstimated ? "Public transport, estimated" : "Public transport", value: travel.transit },
-    { icon: PersonSimpleWalkIcon, label: "Walking", value: travel.walk },
+    { icon: BicycleIcon, label: "Cycling", value: minutesText(travel, "bike"), extra: null },
+    {
+      icon: BusIcon,
+      label: travel.transitEstimated ? "Public transport, estimated" : changes ? `Public transport, ${changes}` : "Public transport",
+      value: minutesText(travel, "transit"),
+      extra: timetable ? fewerChangesText(travel) : null,
+    },
+    { icon: PersonSimpleWalkIcon, label: "Walking", value: minutesText(travel, "walk"), extra: null },
   ];
   return (
     <Section
@@ -571,17 +579,23 @@ function TravelSection({ view, university }: { view: ListingView; university: st
       aside={<span className="tabular text-[14px] text-ink-2">{formatKm(travel.km)} to {university}</span>}
     >
       <div className="grid grid-cols-3 divide-x divide-line-soft">
-        {modes.map(({ icon: Icon, label, value }) => (
+        {modes.map(({ icon: Icon, label, value, extra }) => (
           <div key={label} className="px-4 first:pl-0">
             <Icon size={20} />
             <p className="tabular mt-2.5 text-[22px] leading-none font-semibold tracking-[-0.02em]">
-              {value === null ? "–" : `${approx || (Icon === BusIcon && travel.transitEstimated) ? "≈" : ""}${value}`}
+              {value ?? "–"}
               {value !== null && <span className="ml-1 text-[14px] font-medium tracking-normal">min</span>}
             </p>
-            <p className="mt-1.5 text-[13px] text-ink-2">{value === null ? "No timetable data" : label}</p>
+            <p className="mt-1.5 text-[13px] text-ink-2">{value === null ? "No trip within 90 min" : label}</p>
+            {extra && <p className="tabular text-[13px] text-ink-2">{extra}</p>}
           </div>
         ))}
       </div>
+      <p className="mt-3 text-[13px] leading-5 text-ink-2">
+        {timetable
+          ? "Public transport: door to door from the timetable, arriving by 9:00 on a weekday, walking included."
+          : "Public transport is estimated from the distance until the timetable route is in (usually within a day)."}
+      </p>
 
       <ul className="mt-6 divide-y divide-line rounded-[var(--radius-card)] bg-surface px-4 text-[15px] shadow-[inset_0_0_0_1px_var(--color-line)]">
         <li className="flex items-center gap-3 py-3">
@@ -602,7 +616,11 @@ function TravelSection({ view, university }: { view: ListingView; university: st
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
           OpenStreetMap contributors
         </a>
-        , routed by FOSSGIS.{" "}
+        , routed by FOSSGIS and Transitous. Public transport by{" "}
+        <a href="https://transitous.org/sources/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+          Transitous and its timetable sources
+        </a>
+        .{" "}
         <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
           Fix the map
         </a>

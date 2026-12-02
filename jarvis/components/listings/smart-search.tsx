@@ -3,11 +3,13 @@
 import {
   ArrowElbowDownLeftIcon,
   BicycleIcon,
+  BusIcon,
   CalendarBlankIcon,
   CouchIcon,
   CurrencyEurIcon,
   GraduationCapIcon,
   HouseLineIcon,
+  PersonSimpleWalkIcon,
   QuotesIcon,
   ShieldCheckIcon,
   SortAscendingIcon,
@@ -20,6 +22,8 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import { cn } from "@/lib/cn";
 import { parseSmartQuery, type SmartQuery, type UnderstoodKind } from "@/lib/listings/smart-search";
 import { UNIVERSITIES } from "@/lib/universities";
+
+const MODE_ICON = { bike: BicycleIcon, transit: BusIcon, walk: PersonSimpleWalkIcon } as const;
 
 const KIND_ICON: Record<UnderstoodKind, typeof SparkleIcon> = {
   where: GraduationCapIcon,
@@ -85,7 +89,7 @@ export function SmartSearch({ applied, now, vocabulary, universityShort, preview
   const examples = [
     `Room under €700 near ${universityShort}, bills included`,
     "Furnished studio from February for 6 months",
-    "15 min by bike, at least 20 m², with a balcony",
+    "20 min by public transport, direct only, at least 20 m²",
     "Apartment for me and my partner, pets allowed",
   ];
 
@@ -236,7 +240,7 @@ export function SmartSearch({ applied, now, vocabulary, universityShort, preview
             ) : (
               <ul className="flex flex-wrap gap-1.5 px-3 pt-2 pb-3">
                 {query.understood.map((u, i) => {
-                  const Icon = KIND_ICON[u.kind];
+                  const Icon = u.mode ? MODE_ICON[u.mode] : KIND_ICON[u.kind];
                   return (
                     <li
                       key={`${u.label}-${i}`}

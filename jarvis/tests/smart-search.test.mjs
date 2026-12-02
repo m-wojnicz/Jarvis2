@@ -106,3 +106,19 @@ test('a typed search replaces what you want and keeps who you are', () => {
   assert.equal(next.filters.billsIncludedOnly, false);
   assert.equal(next.sort, 'price-asc');
 });
+
+test('public transport: changes, quickest first, and "direct" that means "now"', () => {
+  const direct = parse('20 min by train, direct only');
+  assert.deepEqual([direct.filters.commuteMode, direct.filters.maxCommute, direct.filters.maxTransfers], ['transit', 20, 0]);
+  assert.ok(direct.understood.some((u) => u.label === 'Direct trips only' && u.mode === 'transit'));
+  assert.equal(parse('no transfers').filters.maxTransfers, 0);
+  assert.equal(parse('zonder overstappen').filters.maxTransfers, 0);
+  assert.equal(parse('max 1 change').filters.maxTransfers, 1);
+  assert.equal(parse('at most one transfer to campus').filters.maxTransfers, 1);
+  // "direct beschikbaar" is "available now", not a transit preference.
+  assert.equal(parse('kamer direct beschikbaar').filters.maxTransfers, undefined);
+  const quick = parse('quickest by public transport');
+  assert.deepEqual([quick.sort, quick.filters.commuteMode], ['transit', 'transit']);
+  assert.equal(parse('shortest commute').sort, 'closest');
+  assert.deepEqual(parse('direct only').ignored, []);
+});

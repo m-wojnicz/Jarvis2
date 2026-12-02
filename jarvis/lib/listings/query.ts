@@ -1,7 +1,7 @@
 import type { ListingView } from "./match";
 import type { Furnishing, Listing, ListingKind, TenantKind } from "./types";
 
-export type SortKey = "best" | "score" | "price-asc" | "price-desc" | "closest" | "newest";
+export type SortKey = "best" | "score" | "price-asc" | "price-desc" | "closest" | "transit" | "newest";
 
 export const SORT_LABELS: Record<SortKey, string> = {
   best: "Best match",
@@ -9,6 +9,7 @@ export const SORT_LABELS: Record<SortKey, string> = {
   "price-asc": "Lowest price",
   "price-desc": "Highest price",
   closest: "Closest to campus",
+  transit: "Quickest by public transport",
   newest: "Newest",
 };
 
@@ -20,6 +21,12 @@ export interface Filters {
   commuteMode: CommuteMode;
   /** Max minutes to TU Delft Aula by `commuteMode`. null = any. */
   maxCommute: number | null;
+  /**
+   * Public transport only: the most transfers you'll accept (0 = direct). The travel-time limit then
+   * applies to the fastest trip within it. Homes with estimated times (no timetable yet) are kept.
+   * Optional for filters saved before it.
+   */
+  maxTransfers?: number | null;
   /** Max walking minutes to the nearest supermarket / gym. */
   maxSupermarketWalk: number | null;
   maxGymWalk: number | null;
@@ -53,6 +60,7 @@ export const EMPTY_FILTERS: Filters = {
   kinds: [],
   commuteMode: "bike",
   maxCommute: null,
+  maxTransfers: null,
   maxSupermarketWalk: null,
   maxGymWalk: null,
   tenant: null,
@@ -75,6 +83,7 @@ export function countActiveFilters(f: Filters) {
   return (
     Number(f.kinds.length > 0) +
     Number(f.maxCommute !== null) +
+    Number(f.commuteMode === "transit" && f.maxTransfers != null) +
     Number(f.maxSupermarketWalk !== null) +
     Number(f.maxGymWalk !== null) +
     Number(f.tenant !== null) +
@@ -94,8 +103,21 @@ export function countActiveFilters(f: Filters) {
   );
 }
 
-export function commuteMinutes(view: ListingView, mode: CommuteMode) {
-  return mode === "bike" ? view.travel.bike : mode === "walk" ? view.travel.walk : view.travel.transit;
+/**
+ * Public transport minutes, optionally for trips with at most `maxTransfers` changes: the fastest
+ * timetable option within it, null when there's none. Estimates know no transfers and pass as is.
+ */
+export function transitMinutes(travel: ListingView["travel"], maxTransfers: number | null = null) {
+  if (maxTransfers === null || travel.transitEstimated || !travel.transitOptions?.length) {
+    if (maxTransfers !== null && travel.transfers != null && travel.transfers > maxTransfers) return null;
+    return travel.transit;
+  }
+  const fits = travel.transitOptions.filter(([, transfers]) => transfers <= maxTransfers).map(([minutes]) => minutes);
+  return fits.length ? Math.min(...fits) : null;
+}
+
+export function commuteMinutes(view: ListingView, mode: CommuteMode, maxTransfers: number | null = null) {
+  return mode === "bike" ? view.travel.bike : mode === "walk" ? view.travel.walk : transitMinutes(view.travel, maxTransfers);
 }
 
 const fold = (value: string) =>
@@ -122,9 +144,10 @@ export function mentions(listing: Listing, entry: string) {
 export function passesFilters(view: ListingView, f: Filters) {
   const { listing, scores } = view;
   if (f.kinds.length && !f.kinds.includes(listing.kind)) return false;
-  if (f.maxCommute !== null) {
-    const m = commuteMinutes(view, f.commuteMode);
-    if (m === null || m > f.maxCommute) return false;
+  const maxTransfers = f.commuteMode === "transit" ? (f.maxTransfers ?? null) : null;
+  if (f.maxCommute !== null || maxTransfers !== null) {
+    const m = commuteMinutes(view, f.commuteMode, maxTransfers);
+    if (m === null || (f.maxCommute !== null && m > f.maxCommute)) return false;
   }
   if (f.maxSupermarketWalk !== null && view.nearby.supermarket > f.maxSupermarketWalk) return false;
   if (f.maxGymWalk !== null && view.nearby.gym > f.maxGymWalk) return false;
@@ -166,6 +189,14 @@ export function sortViews(views: ListingView[], key: SortKey) {
       return sorted.sort((a, b) => b.total - a.total);
     case "closest":
       return sorted.sort((a, b) => a.travel.km - b.travel.km);
+    case "transit":
+      // No connection sorts last; equal times go to the fewer transfers, then the bike.
+      return sorted.sort(
+        (a, b) =>
+          (a.travel.transit ?? Infinity) - (b.travel.transit ?? Infinity) ||
+          (a.travel.transfers ?? 9) - (b.travel.transfers ?? 9) ||
+          a.travel.bike - b.travel.bike,
+      );
     case "newest":
       return sorted.sort(
         (a, b) => new Date(b.listing.listedAt).getTime() - new Date(a.listing.listedAt).getTime(),

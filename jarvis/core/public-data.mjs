@@ -64,6 +64,17 @@ export function publicTravelData(record) {
   const { key, expires, result } = record;
   return {
     key, expires,
+    // Transitous times: numbers only (minutes, transfers, km) per campus.
+    ...(record.transitous?.byCampus ? { transitous: {
+      ...select(record.transitous, ['version', 'stamp', 'at', 'arrival']),
+      byCampus: Object.fromEntries(Object.entries(record.transitous.byCampus).map(([id, r]) => [id, {
+        transit: Number.isFinite(r?.transit) ? r.transit : null,
+        transfers: Number.isInteger(r?.transfers) ? r.transfers : null,
+        options: Array.isArray(r?.options) ? r.options.filter(o => Array.isArray(o) && o.length === 2 && o.every(Number.isFinite)).slice(0, 4) : [],
+        bike: Number.isFinite(r?.bike) ? r.bike : null,
+        km: Number.isFinite(r?.km) ? r.km : null,
+      }])),
+    } } : {}),
     result: {
       ...select(result, ['status', 'mapVersion', 'campusSignature', 'checkedAt', 'sampleDeparture', 'transitEnabled']),
       ...(result.travelTimes ? { travelTimes: Object.fromEntries(Object.entries(result.travelTimes).map(([id, route]) =>

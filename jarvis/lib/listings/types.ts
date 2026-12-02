@@ -138,6 +138,12 @@ export interface RoutedTravel {
   /** True when the origin is only a street/postcode, or transit is a rail-based estimate. */
   approximate: boolean;
   source: "routed" | "estimated";
+  /** Transfers on the fastest public transport trip (timetable data only). */
+  transfers?: number | null;
+  /** Useful trade-offs, fewest transfers first: [minutes, transfers]. "25 min direct, or 20 with a change". */
+  transitOptions?: Array<[number, number]>;
+  /** "timetable" = routed on real timetables (Transitous), arriving by 9:00 on a weekday. */
+  transitSource?: "timetable";
 }
 
 export interface Listing {

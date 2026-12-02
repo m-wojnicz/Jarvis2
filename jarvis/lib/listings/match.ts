@@ -1,5 +1,5 @@
 import { formatDay, formatEUR, formatMonths, hoursBetween, isAvailableNow } from "./format";
-import { estimateTravel, type TravelEstimate } from "./geo";
+import { estimateTransitMinutes, estimateTravel, type TravelEstimate } from "./geo";
 import { overallScore, safetyScore, surroundingsScore, trustScore, type ListingScores } from "./scores";
 import type { University } from "../universities";
 import type { Costs, FlagField, Listing, SearchCriteria } from "./types";
@@ -230,14 +230,19 @@ export function checkStay(
 export function travelFor(listing: Listing, university: University): TravelEstimate {
   const routed = listing.travelTimes?.[university.id];
   if (routed) {
+    const timetable = routed.transitSource === "timetable";
+    // No timetable data yet: estimate from distance rather than show nothing. A timetable that
+    // found no trip within 90 minutes stays null ("no connection").
+    const transit = timetable ? routed.transit : (routed.transit ?? estimateTransitMinutes(routed.km));
     return {
       km: routed.km,
       walk: routed.walk,
       bike: routed.bike,
-      transit: routed.transit,
+      transit,
       // The origin's precision decides "≈" on every mode; an estimated transit time only on transit.
       approximate: listing.location.precision !== "exact",
-      transitEstimated: routed.source === "estimated" || (routed.approximate && routed.transit !== null),
+      transitEstimated: !timetable && (routed.transit === null || routed.source === "estimated" || routed.approximate),
+      ...(timetable ? { transfers: routed.transfers ?? null, transitOptions: routed.transitOptions ?? [] } : {}),
     };
   }
   // No routed data yet: a straight-line estimate, always shown as approximate.

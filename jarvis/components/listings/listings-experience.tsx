@@ -18,7 +18,7 @@ import { cn } from "@/lib/cn";
 import { hoverStore } from "@/lib/hover-store";
 import { formatRelative } from "@/lib/listings/format";
 import { viewListing, type ListingView } from "@/lib/listings/match";
-import { EMPTY_FILTERS, countActiveFilters, passesFilters, sortViews, type Filters, type SortKey } from "@/lib/listings/query";
+import { EMPTY_FILTERS, countActiveFilters, passesFilters, sortViews, type CommuteMode, type Filters, type SortKey } from "@/lib/listings/query";
 import { median } from "@/lib/listings/scores";
 import { adVocabulary, applySmartQuery, type SmartQuery } from "@/lib/listings/smart-search";
 import type { Listing, SearchCriteria } from "@/lib/listings/types";
@@ -673,6 +673,7 @@ export function ListingsExperience({
                 onOpen={openDetail}
                 onPhotoIndex={setIndexFor}
                 onRestore={unpass}
+                commute={filters.commuteMode}
               />
             )}
 
@@ -694,6 +695,7 @@ export function ListingsExperience({
                   onToggleSave={toggleSave}
                   onOpen={openDetail}
                   onPhotoIndex={setIndexFor}
+                  commute={filters.commuteMode}
                 />
               </section>
             )}
@@ -865,6 +867,7 @@ interface CardGridProps {
   onOpen: (id: string) => void;
   onPhotoIndex: (id: string, i: number) => void;
   onRestore?: (id: string) => void;
+  commute?: CommuteMode;
 }
 
 /**
@@ -883,6 +886,7 @@ const CardGrid = memo(function CardGrid({
   onOpen,
   onPhotoIndex,
   onRestore,
+  commute,
 }: CardGridProps) {
   // Only cards present on the very first render get the CSS entrance.
   const [firstIds] = useState(() => new Set(views.map((v) => v.listing.id)));
@@ -923,6 +927,7 @@ const CardGrid = memo(function CardGrid({
               onOpen={onOpen}
               onPhotoIndex={onPhotoIndex}
               onRestore={mode === "passed" ? onRestore : undefined}
+              commute={commute}
             />
           </li>
         );
