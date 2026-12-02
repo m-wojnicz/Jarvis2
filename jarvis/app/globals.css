@@ -22,13 +22,13 @@
   --color-canvas: #faf7f2;
   --color-surface: #ffffff;
 
-  /* Soft Delft: a muted, slightly grey cobalt. Calmer than a pure screen blue. */
-  --color-accent: #3b5bad;
-  --color-accent-hover: #33509b;
-  --color-accent-deep: #253c78; /* the lift under accent buttons */
-  --color-accent-soft: #e8edf7;
-  --color-accent-soft-hover: #dce3f2;
-  --color-accent-ink: #2c4486; /* accent text on paper or the soft tint */
+  /* Deep Delft: a dark, slightly muted cobalt. Calm enough to sit on paper, still clearly blue. */
+  --color-accent: #27428c;
+  --color-accent-hover: #20397b;
+  --color-accent-deep: #142650; /* the lift under accent buttons */
+  --color-accent-soft: #e6ebf5;
+  --color-accent-soft-hover: #d8e0f0;
+  --color-accent-ink: #223b7d; /* accent text on paper or the soft tint */
 
   --color-sun: #ffd84d;
   --color-sun-soft: #fff4c4;
@@ -57,24 +57,6 @@
 
   --radius-card: 18px;
   --radius-ctl: 12px;
-}
-
-/* Alternative accents for comparison (components/brand/palette.tsx). */
-html[data-palette="forest"] {
-  --color-accent: #2f6b55;
-  --color-accent-hover: #285c49;
-  --color-accent-deep: #1c4636;
-  --color-accent-soft: #e3efe8;
-  --color-accent-soft-hover: #d4e7dc;
-  --color-accent-ink: #245644;
-}
-html[data-palette="navy"] {
-  --color-accent: #2d3a66;
-  --color-accent-hover: #253058;
-  --color-accent-deep: #141c38;
-  --color-accent-soft: #e7e9f1;
-  --color-accent-soft-hover: #d9dcea;
-  --color-accent-ink: #2d3a66;
 }
 
 :root {
