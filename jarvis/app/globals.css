@@ -561,3 +561,27 @@ html[data-hw-onboarding] body > :not(.hw-onboarding) {
     animation-delay: 0s !important;
   }
 }
+
+/*
+ * Big screens: the onboarding is sized in px, so on a 1440p or 4K monitor it would sit small in
+ * the middle. Scale it up in steps by width, but never past what the height allows, so a screen
+ * still fits without scrolling. (Min-heights inside divide by --ob-zoom to stay one screen tall.)
+ */
+.hw-onboarding {
+  --ob-zw: 1;
+  --ob-zh: 1;
+  --ob-zoom: min(var(--ob-zw), var(--ob-zh));
+}
+.hw-onboarding > * {
+  zoom: var(--ob-zoom);
+}
+@media (min-width: 1700px) { .hw-onboarding { --ob-zw: 1.15; } }
+@media (min-width: 2000px) { .hw-onboarding { --ob-zw: 1.35; } }
+@media (min-width: 2400px) { .hw-onboarding { --ob-zw: 1.6; } }
+@media (min-width: 2900px) { .hw-onboarding { --ob-zw: 1.9; } }
+@media (min-width: 3400px) { .hw-onboarding { --ob-zw: 2.15; } }
+@media (min-height: 1000px) { .hw-onboarding { --ob-zh: 1.1; } }
+@media (min-height: 1150px) { .hw-onboarding { --ob-zh: 1.25; } }
+@media (min-height: 1350px) { .hw-onboarding { --ob-zh: 1.5; } }
+@media (min-height: 1600px) { .hw-onboarding { --ob-zh: 1.75; } }
+@media (min-height: 1900px) { .hw-onboarding { --ob-zh: 2.15; } }

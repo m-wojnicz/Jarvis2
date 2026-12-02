@@ -184,11 +184,8 @@ function OnboardingFlow({ listings, now, initialSearch, loading, collecting, onC
       data-leaving={leaving ? "" : undefined}
       className="hw-onboarding fixed inset-0 z-[100] flex flex-col overflow-y-auto overscroll-contain bg-canvas"
     >
-      <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-4 bg-canvas px-5 sm:h-20 sm:px-8">
+      <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-4 bg-canvas px-5 sm:h-20 sm:px-8">
         <Logo />
-        <div className="flex flex-1 justify-center">
-          {question >= 0 && <Progress current={question} total={QUESTIONS.length} />}
-        </div>
         {step !== "done" && (
           <button
             type="button"
@@ -198,6 +195,7 @@ function OnboardingFlow({ listings, now, initialSearch, loading, collecting, onC
             Skip
           </button>
         )}
+        <Progress value={index / (STEPS.length - 1)} question={question} />
       </header>
 
       <main className="flex flex-1 justify-center px-5 sm:px-8">
@@ -434,7 +432,7 @@ function Welcome({
   onSkip: () => void;
 }) {
   return (
-    <div className="flex min-h-[calc(100dvh-12rem)] flex-col justify-center">
+    <div className="flex min-h-[calc(100dvh/var(--ob-zoom,1)-12rem)] flex-col justify-center">
       <p className="hw-ob-item text-[15px] font-semibold text-ink-2" style={{ "--i": 0 } as React.CSSProperties}>
         Hi, welcome to Housewatch 👋
       </p>
@@ -513,7 +511,7 @@ function Done({
 }) {
   const total = counts.fit + counts.check;
   return (
-    <div className="flex min-h-[calc(100dvh-12rem)] flex-col justify-center">
+    <div className="flex min-h-[calc(100dvh/var(--ob-zoom,1)-12rem)] flex-col justify-center">
       <span
         className="hw-ob-item grid size-12 place-items-center rounded-full bg-ink text-white"
         style={{ "--i": 0 } as React.CSSProperties}
@@ -592,24 +590,22 @@ function Done({
 /* Pieces                                                               */
 /* ------------------------------------------------------------------ */
 
-function Progress({ current, total }: { current: number; total: number }) {
+/** Full-width bar along the bottom of the header: empty on the welcome, full on the summary. */
+function Progress({ value, question }: { value: number; question: number }) {
   return (
     <div
       role="progressbar"
       aria-label="Onboarding progress"
-      aria-valuemin={1}
-      aria-valuemax={total}
-      aria-valuenow={current + 1}
-      className="flex w-full max-w-[280px] gap-1.5"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(value * 100)}
+      aria-valuetext={question >= 0 ? `Question ${question + 1} of ${QUESTIONS.length}` : value === 1 ? "Done" : "Not started"}
+      className="absolute inset-x-0 bottom-0 h-1.5 bg-line-soft"
     >
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-line-soft">
-          <span
-            className="block h-full origin-left rounded-full bg-ink transition-transform duration-500 ease-[var(--ease-out)]"
-            style={{ transform: `scaleX(${i <= current ? 1 : 0})` }}
-          />
-        </span>
-      ))}
+      <div
+        className="h-full origin-left bg-ink transition-transform duration-700 ease-[var(--ease-out)]"
+        style={{ transform: `scaleX(${value})` }}
+      />
     </div>
   );
 }
