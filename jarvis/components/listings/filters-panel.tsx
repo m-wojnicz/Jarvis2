@@ -28,13 +28,13 @@ function Pill({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "press inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-150",
+        "press inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-ctl)] px-3.5 text-[13px] font-medium transition-[color,background-color,box-shadow] duration-150",
         selected
-          ? "bg-ink text-white"
-          : "shadow-[inset_0_0_0_1px_var(--color-line)] hover:shadow-[inset_0_0_0_1px_var(--color-ink)]",
+          ? "bg-accent-soft font-semibold text-accent-ink shadow-[inset_0_0_0_1.5px_var(--color-accent)]"
+          : "bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] hover:shadow-[inset_0_0_0_1px_var(--color-ink-3)]",
       )}
     >
-      {IconCmp && <IconCmp size={16} weight={selected ? "fill" : "regular"} />}
+      {IconCmp && <IconCmp size={16} weight={selected ? "duotone" : "regular"} />}
       {children}
     </button>
   );
@@ -61,10 +61,10 @@ function Choice<T extends string | number | null>({
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "press h-8 rounded-full px-3 text-[13px] transition-colors duration-150",
+            "press h-8 rounded-[10px] px-3 text-[13px] transition-[color,background-color,box-shadow] duration-150",
             o.value === value
-              ? "bg-ink font-semibold text-white"
-              : "text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)] hover:text-ink hover:shadow-[inset_0_0_0_1px_var(--color-ink)]",
+              ? "bg-accent font-semibold text-white"
+              : "bg-surface text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)] hover:text-ink hover:shadow-[inset_0_0_0_1px_var(--color-ink-3)]",
           )}
         >
           {o.label}
@@ -96,13 +96,13 @@ function Toggle({
         id={id}
         checked={checked}
         onCheckedChange={onChange}
-        className="relative flex h-6 w-10 shrink-0 rounded-full bg-line p-0.5 transition-colors duration-200 data-[checked]:bg-ink"
+        className="relative flex h-6 w-10 shrink-0 rounded-full bg-line p-0.5 transition-colors duration-200 data-[checked]:bg-accent"
       >
         <Switch.Thumb className="group grid size-5 place-items-center rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-[translate] duration-200 ease-[var(--ease-out)] data-[checked]:translate-x-4">
           <CheckIcon
             size={10}
             weight="bold"
-            className="opacity-0 transition-opacity duration-150 group-data-[checked]:opacity-100"
+            className="text-accent opacity-0 transition-opacity duration-150 group-data-[checked]:opacity-100"
           />
         </Switch.Thumb>
       </Switch.Root>
@@ -112,8 +112,8 @@ function Toggle({
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="border-b border-line-soft py-5 last:border-b-0">
-      <h3 className="flex items-center gap-1.5 text-[15px] font-semibold tracking-[-0.01em]">
+    <section className="border-b border-line py-5 last:border-b-0">
+      <h3 className="flex items-center gap-1.5 font-display text-[16px] font-semibold tracking-[-0.01em]">
         {title}
         {hint && (
           <span title={hint} className="text-ink-3">

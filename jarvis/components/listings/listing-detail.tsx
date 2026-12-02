@@ -142,16 +142,16 @@ export function ListingDetail(props: ListingDetailProps) {
         onClick={(e) => e.target === e.currentTarget && e.timeStamp - openedAt.current > 300 && onClose()}
       >
         <div
-          className="relative mx-auto min-h-dvh w-full bg-white md:my-6 md:min-h-0 md:w-[min(1160px,calc(100vw-48px))] md:rounded-[28px] md:shadow-[var(--shadow-sheet)]"
+          className="relative mx-auto min-h-dvh w-full bg-canvas md:my-6 md:min-h-0 md:w-[min(1160px,calc(100vw-48px))] md:rounded-3xl md:shadow-[var(--shadow-sheet)]"
         >
           {/* Top bar stays reachable while scrolling a long listing. */}
-          <div className="sticky top-0 z-10 flex h-16 items-center justify-between bg-white/95 px-4 md:rounded-t-[28px] md:px-8">
+          <div className="sticky top-0 z-10 flex h-16 items-center justify-between bg-canvas/95 px-4 md:rounded-t-3xl md:px-8">
             <button
               ref={closeRef}
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="press -ml-2 grid size-10 place-items-center rounded-full transition-colors hover:bg-hover"
+              className="hw-btn hw-btn-quiet size-10"
             >
               <XIcon size={18} weight="bold" />
             </button>
@@ -160,7 +160,7 @@ export function ListingDetail(props: ListingDetailProps) {
                 type="button"
                 onClick={props.onToggleSave}
                 aria-pressed={saved}
-                className="press flex h-10 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold transition-colors hover:bg-hover"
+                className="hw-btn hw-btn-quiet h-10 px-3.5 text-[14px]"
               >
                 <SaveHeart saved={saved} size={18} />
                 {saved ? "Saved" : "Save"}
@@ -168,7 +168,7 @@ export function ListingDetail(props: ListingDetailProps) {
               <button
                 type="button"
                 onClick={props.onPass}
-                className="press flex h-10 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold transition-colors hover:bg-hover"
+                className="press ml-1 flex h-10 items-center gap-2 rounded-[var(--radius-ctl)] px-3.5 text-[14px] font-semibold transition-colors hover:bg-hover"
               >
                 <ThumbsDownIcon size={18} />
                 Not for me
@@ -181,7 +181,7 @@ export function ListingDetail(props: ListingDetailProps) {
             <div className="grid gap-2 md:grid-cols-2">
               <div
                 data-hero
-                className="relative aspect-[20/19] overflow-hidden rounded-2xl bg-hover"
+                className="relative aspect-[20/19] overflow-hidden rounded-[var(--radius-card)] bg-hover"
                 style={{ viewTransitionName: "hw-photo" }}
               >
                 {/* Same URL the card already loaded: decoded instantly, so the morph is never blank. */}
@@ -267,7 +267,7 @@ export function ListingDetail(props: ListingDetailProps) {
           </div>
 
           {/* Mobile action bar */}
-          <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-4 border-t border-line-soft bg-white px-5 py-3 lg:hidden">
+          <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-4 border-t border-line bg-surface px-5 py-3 lg:hidden">
             <div>
               <p className="text-[16px]">
                 <span className="tabular font-semibold">{formatEUR(view.total)}</span> month
@@ -332,17 +332,17 @@ function Overview({
       label: "Overall score",
     },
     {
-      icon: <BicycleIcon size={20} />,
+      icon: <BicycleIcon size={22} weight="duotone" />,
       value: `${travel.approximate ? "≈ " : ""}${travel.bike} min`,
       label: `to ${university.split(" · ")[0]} by bike`,
     },
     {
-      icon: <CalendarBlankIcon size={20} />,
+      icon: <CalendarBlankIcon size={22} weight="duotone" />,
       value: availabilityLabel(listing, now),
       label: listing.tenancy.maxMonths === "indefinite" ? "Open-ended" : "Move-in",
     },
     {
-      icon: <IdentificationCardIcon size={20} />,
+      icon: <IdentificationCardIcon size={22} weight="duotone" />,
       value: listing.registration === "yes" ? "Possible" : listing.registration === "no" ? "Not possible" : "Not stated",
       label: "Registration",
     },
@@ -359,10 +359,10 @@ function Overview({
         {FURNISHING[listing.furnishing]}
       </p>
 
-      <dl className="mt-6 grid grid-cols-2 gap-y-5 rounded-2xl py-1 sm:grid-cols-4 sm:divide-x sm:divide-line-soft">
+      <dl className="mt-6 grid grid-cols-2 gap-y-5 rounded-[var(--radius-card)] bg-surface p-5 shadow-[inset_0_0_0_1px_var(--color-line)] sm:grid-cols-4 sm:divide-x sm:divide-line">
         {facts.map((f) => (
           <div key={f.label} className="flex flex-col gap-2 sm:px-5 sm:first:pl-0">
-            <span className="flex h-[22px] items-center">{f.icon}</span>
+            <span className="flex h-[22px] items-center text-accent">{f.icon}</span>
             <dd className="tabular text-[16px] leading-5 font-semibold">{f.value}</dd>
             <dt className="-mt-1.5 text-[13px] text-ink-2">{f.label}</dt>
           </div>
@@ -377,10 +377,10 @@ function StatusIcon({ status }: { status: CheckStatus }) {
     <span
       aria-hidden="true"
       className={cn(
-        "grid size-6 shrink-0 place-items-center rounded-full",
-        status === "pass" && "bg-ink text-white",
-        status === "unknown" && "border border-dashed border-ink-3 text-ink",
-        status === "fail" && "text-ink shadow-[inset_0_0_0_1.5px_var(--color-ink)]",
+        "grid size-6 shrink-0 place-items-center rounded-[7px]",
+        status === "pass" && "bg-fit text-white",
+        status === "unknown" && "bg-check-soft text-check shadow-[inset_0_0_0_1px_rgb(138_88_0/0.35)]",
+        status === "fail" && "bg-subtle text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)]",
       )}
     >
       {status === "pass" && <CheckIcon size={12} weight="bold" />}
@@ -398,7 +398,7 @@ function FitSection({ view }: { view: ListingView }) {
     <Section title="Against your search">
       <ul className="grid gap-3 sm:grid-cols-3">
         {view.checks.map((c) => (
-          <li key={c.key} className="rounded-2xl bg-subtle p-4">
+          <li key={c.key} className="rounded-[var(--radius-card)] bg-surface p-4 shadow-[inset_0_0_0_1px_var(--color-line)]">
             <div className="flex items-center gap-2.5">
               <StatusIcon status={c.status} />
               <p className="text-[13px] font-semibold tracking-[0.01em] text-ink-2">
@@ -450,8 +450,8 @@ function ConfirmSection({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "mt-0.5 grid size-5 shrink-0 place-items-center rounded-md transition-colors duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink",
-                    isDone ? "bg-ink text-white" : "shadow-[inset_0_0_0_1.5px_var(--color-line)]",
+                    "mt-0.5 grid size-5 shrink-0 place-items-center rounded-md transition-colors duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent",
+                    isDone ? "bg-accent text-white" : "bg-surface shadow-[inset_0_0_0_1.5px_var(--color-line)]",
                   )}
                 >
                   {isDone && <CheckIcon size={12} weight="bold" />}
@@ -459,7 +459,7 @@ function ConfirmSection({
                 <span className="min-w-0">
                   <span className="flex items-center gap-2 text-[13px] font-semibold">
                     {FLAG_LABEL[f.field]}
-                    <span className="rounded-full bg-subtle px-2 py-0.5 text-[11px] font-medium text-ink-2">
+                    <span className="rounded-md bg-check-soft px-2 py-0.5 text-[11px] font-semibold text-check">
                       {f.kind === "conflict" ? "Sources disagree" : "Not stated"}
                     </span>
                   </span>
@@ -491,7 +491,7 @@ function ScoreRow({ label, score, blurb }: { label: string; score: Score; blurb:
         <span className="w-28 shrink-0 text-[15px] font-medium">{label}</span>
         <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-line-soft" aria-hidden="true">
           <span
-            className="absolute inset-y-0 left-0 rounded-full bg-ink"
+            className="absolute inset-y-0 left-0 rounded-full bg-accent"
             style={{ width: `${score.value * 10}%` }}
           />
         </span>
@@ -560,7 +560,7 @@ function TravelSection({ view, university }: { view: ListingView; university: st
         ))}
       </div>
 
-      <ul className="mt-6 divide-y divide-line-soft rounded-2xl bg-subtle px-4 text-[15px]">
+      <ul className="mt-6 divide-y divide-line rounded-[var(--radius-card)] bg-surface px-4 text-[15px] shadow-[inset_0_0_0_1px_var(--color-line)]">
         <li className="flex items-center gap-3 py-3">
           <ShoppingCartIcon size={18} className="shrink-0" />
           <span className="min-w-0 flex-1 truncate">{listing.nearestSupermarket.name}</span>
@@ -605,8 +605,8 @@ function TriBadge({ label, value }: { label: string; value: TriState }) {
   return (
     <li
       className={cn(
-        "flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-2 text-[14px]",
-        value === "yes" && "bg-subtle",
+        "flex items-center gap-2 rounded-[10px] py-1.5 pr-3.5 pl-1.5 text-[14px]",
+        value === "yes" && "bg-fit-soft",
         value === "no" && "text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line-soft)]",
         value === "unknown" && "text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line-soft)]",
       )}
@@ -650,7 +650,7 @@ function AboutSection({ listing }: { listing: Listing }) {
       {listing.features.length > 0 && (
         <ul className="mt-5 flex flex-wrap gap-2">
           {listing.features.map((f) => (
-            <li key={f} className="rounded-full px-3.5 py-1.5 text-[14px] shadow-[inset_0_0_0_1px_var(--color-line)]">
+            <li key={f} className="rounded-[10px] bg-surface px-3.5 py-1.5 text-[14px] shadow-[inset_0_0_0_1px_var(--color-line)]">
               {f}
             </li>
           ))}
@@ -701,7 +701,7 @@ function HistorySection({ listing, now }: { listing: Listing; now: string }) {
             {i < events.length - 1 && <span aria-hidden="true" className="absolute top-3 bottom-0 left-[5px] w-px bg-line" />}
             <span
               aria-hidden="true"
-              className={cn("relative mt-1.5 size-[11px] shrink-0 rounded-full", i === 0 ? "bg-ink" : "border-2 border-line bg-white")}
+              className={cn("relative mt-1.5 size-[11px] shrink-0 rounded-full", i === 0 ? "bg-accent" : "border-2 border-line bg-surface")}
             />
             <div>
               <p className="text-[15px]">{e.label}</p>
@@ -763,12 +763,12 @@ function NotesBlock({ note, onNote, compact }: { note: string; onNote: (t: strin
       onChange={(e) => onNote(e.target.value)}
       rows={compact ? 3 : 4}
       placeholder="Viewing times, questions for the landlord, how it felt"
-      className="field-sizing-content min-h-20 w-full resize-none rounded-xl bg-subtle px-3.5 py-3 text-[15px] leading-6 outline-none placeholder:text-ink-3 focus:shadow-[inset_0_0_0_2px_var(--color-ink)]"
+      className="field-sizing-content min-h-20 w-full resize-none rounded-xl bg-surface px-3.5 py-3 text-[15px] leading-6 shadow-[inset_0_0_0_1px_var(--color-line)] outline-none placeholder:text-ink-3 focus:shadow-[inset_0_0_0_2px_var(--color-accent)]"
     />
   );
   if (compact) {
     return (
-      <div className="rounded-[20px] p-5 shadow-[inset_0_0_0_1px_var(--color-line-soft)]">
+      <div className="rounded-[var(--radius-card)] bg-surface p-5 shadow-[inset_0_0_0_1px_var(--color-line)]">
         <label htmlFor={id} className="mb-2 flex items-baseline justify-between text-[15px] font-semibold">
           Your notes <span className="text-[12px] font-normal text-ink-2">Only you</span>
         </label>
@@ -790,9 +790,9 @@ function OriginalAdButton({ listing }: { listing: Listing }) {
       href={primary.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="press flex h-12 items-center justify-center gap-2 rounded-xl bg-ink px-5 text-[16px] font-semibold text-white"
+      className="hw-btn hw-btn-primary h-12 w-full min-w-0 px-5 text-[16px]"
     >
-      View on {primary.name}
+      <span className="truncate">View on {primary.name}</span>
       <ArrowUpRightIcon size={16} weight="bold" />
     </a>
   );
@@ -806,13 +806,13 @@ function PriceCard({ view, now }: { view: ListingView; now: string }) {
     ["Utilities", costs.billsIncluded ? "Included" : costs.utilities === null ? "Not stated" : `${formatEUR(costs.utilities)} est.`],
   ];
   return (
-    <div className="rounded-[24px] p-6 shadow-[var(--shadow-float)]">
-      <p className="text-[26px] leading-8 tracking-[-0.02em]">
+    <div className="rounded-[var(--radius-card)] bg-surface p-6 shadow-[inset_0_0_0_1px_var(--color-line),3px_3px_0_rgb(30_27_24/0.1)]">
+      <p className="font-display text-[30px] leading-9 tracking-[-0.03em]">
         {view.priceDropped && costs.previousRent && (
           <s className="tabular mr-2 text-[18px] text-ink-2">{formatEUR(view.total + (costs.previousRent - costs.rent))}</s>
         )}
-        <span className="tabular font-semibold">{formatEUR(view.total)}</span>
-        <span className="text-[16px]"> month</span>
+        <span className="tabular font-bold">{formatEUR(view.total)}</span>
+        <span className="font-sans text-[15px] text-ink-2"> /month</span>
       </p>
       <p className="text-[13px] text-ink-2">{view.totalComplete ? "Total, bills included" : "Total before utilities"}</p>
 

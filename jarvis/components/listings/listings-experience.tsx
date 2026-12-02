@@ -430,7 +430,7 @@ export function ListingsExperience({
         <div ref={sentinelRef} aria-hidden="true" className="absolute top-0 h-px w-px" />
 
         {/* ---------- Header + toolbar ---------- */}
-        <div data-sticky-top className="hw-header sticky top-0 z-40 bg-white">
+        <div data-sticky-top className="hw-header sticky top-0 z-40 bg-canvas">
           <header className="relative z-20 flex h-[var(--header-h)] items-center gap-3 px-5 sm:px-6 xl:px-10">
             <Link href="/listings" aria-label="Housewatch, all homes" className="shrink-0 xl:min-w-[220px]">
               <Logo />
@@ -481,7 +481,7 @@ export function ListingsExperience({
           <div
             className={cn(
               "flex h-[var(--toolbar-h)] items-center gap-3 border-b px-5 transition-[border-color,box-shadow] duration-200 sm:px-6 xl:px-10",
-              scrolled ? "border-line-soft shadow-[0_6px_16px_-12px_rgb(0_0_0/0.18)]" : "border-transparent",
+              scrolled ? "border-line shadow-[0_6px_16px_-12px_rgb(60_45_20/0.2)]" : "border-transparent",
             )}
           >
             <FiltersTab
@@ -491,7 +491,7 @@ export function ListingsExperience({
               controls={FILTERS_ID}
             />
             <div className="hw-results-head min-w-0 flex-1 pl-1">
-              <h1 className="truncate text-[17px] leading-6 font-semibold tracking-[-0.01em]">
+              <h1 className="truncate text-[19px] leading-6 font-semibold tracking-[-0.02em]">
                 {view !== "all" ? (
                   <>
                     <button
@@ -606,7 +606,7 @@ export function ListingsExperience({
                 : "hidden",
             )}
           >
-            <div className="h-full overflow-hidden lg:w-[var(--map-w)] lg:rounded-[20px]">
+            <div className="h-full overflow-hidden lg:w-[var(--map-w)] lg:rounded-[var(--radius-card)] lg:shadow-[inset_0_0_0_1px_var(--color-line)]">
               {mapWanted && (
                 <ListingMap
                   listings={listings}
@@ -630,7 +630,7 @@ export function ListingsExperience({
           <button
             type="button"
             onClick={() => setMobileMap((m) => !m)}
-            className="press pointer-events-auto flex h-12 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-semibold text-white shadow-[var(--shadow-float)]"
+            className="hw-btn hw-btn-primary pointer-events-auto h-12 px-5 text-[15px]"
           >
             <span key={mobileMap ? "list" : "map"} className="hw-swap flex items-center gap-2">
               {mobileMap ? "Show list" : "Show map"}
@@ -651,20 +651,20 @@ export function ListingsExperience({
         }}
       >
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/35 transition-opacity duration-300 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+          <Dialog.Backdrop className="fixed inset-0 z-50 bg-[rgb(30_27_24/0.35)] transition-opacity duration-300 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
           <Dialog.Popup
             id={FILTERS_ID}
             className={cn(
-              "fixed inset-y-0 left-0 z-50 flex w-full flex-col bg-white outline-none sm:w-[400px] sm:rounded-r-[28px] sm:shadow-[var(--shadow-sheet)]",
+              "fixed inset-y-0 left-0 z-50 flex w-full flex-col bg-canvas outline-none sm:w-[400px] sm:rounded-r-3xl sm:shadow-[var(--shadow-sheet)]",
               "transition-[translate] duration-[380ms] ease-[var(--ease-drawer)]",
               "data-[ending-style]:-translate-x-full data-[starting-style]:-translate-x-full",
             )}
           >
             <div className="flex h-16 shrink-0 items-center justify-between border-b border-line-soft px-5">
-              <Dialog.Title className="text-[16px] font-semibold">Filters</Dialog.Title>
+              <Dialog.Title className="font-display text-[19px] font-semibold tracking-[-0.02em]">Filters</Dialog.Title>
               <Dialog.Close
                 aria-label="Close filters"
-                className="press grid size-9 place-items-center rounded-full transition-colors hover:bg-hover"
+                className="hw-btn hw-btn-quiet size-9"
               >
                 <XIcon size={16} weight="bold" />
               </Dialog.Close>
@@ -678,8 +678,8 @@ export function ListingsExperience({
                 universityName={university.short}
               />
             </div>
-            <div className="absolute inset-x-0 bottom-0 border-t border-line-soft bg-white p-4">
-              <Dialog.Close className="press flex h-12 w-full items-center justify-center rounded-xl bg-ink text-[16px] font-semibold text-white">
+            <div className="absolute inset-x-0 bottom-0 border-t border-line bg-surface p-4">
+              <Dialog.Close className="hw-btn hw-btn-primary h-12 w-full text-[16px]">
                 <span>
                   Show <NumberFlow value={main.length} className="tabular" /> {main.length === 1 ? "home" : "homes"}
                 </span>
@@ -781,7 +781,7 @@ const CardGrid = memo(function CardGrid({
   }, []);
 
   return (
-    <ul className="grid grid-cols-1 gap-x-6 gap-y-10 min-[560px]:grid-cols-2 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))]">
+    <ul className="grid grid-cols-1 gap-x-5 gap-y-6 min-[560px]:grid-cols-2 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))]">
       {views.map((view, i) => {
         const id = view.listing.id;
         const rise = !settled && firstIds.has(id);
@@ -842,8 +842,8 @@ function EmptyState({
   }[view];
   if (collecting) {
     return (
-      <div className="hw-swap rounded-[24px] bg-subtle px-8 py-14 text-center">
-        <p className="text-[19px] font-semibold tracking-[-0.02em]">Collecting the first homes</p>
+      <div className="hw-swap rounded-[var(--radius-card)] bg-surface px-8 py-14 text-center shadow-[inset_0_0_0_1px_var(--color-line)]">
+        <p className="font-display text-[22px] font-semibold tracking-[-0.02em]">Collecting the first homes</p>
         <p className="mx-auto mt-1.5 max-w-[44ch] text-[15px] text-ink-2">
           Housewatch is reading Kamernet, HousingAnywhere, DUWO and local agents for the first time. New homes appear here
           within about 15 minutes; this page updates on its own after each pass.
@@ -852,13 +852,13 @@ function EmptyState({
     );
   }
   return (
-    <div className="hw-swap rounded-[24px] bg-subtle px-8 py-14 text-center">
-      <p className="text-[19px] font-semibold tracking-[-0.02em]">{copy[0]}</p>
+    <div className="hw-swap rounded-[var(--radius-card)] bg-surface px-8 py-14 text-center shadow-[inset_0_0_0_1px_var(--color-line)]">
+      <p className="font-display text-[22px] font-semibold tracking-[-0.02em]">{copy[0]}</p>
       <p className="mx-auto mt-1.5 max-w-[42ch] text-[15px] text-ink-2">{copy[1]}</p>
       <button
         type="button"
         onClick={view === "all" ? onReset : onBack}
-        className="press mt-6 h-11 rounded-xl px-5 text-[15px] font-semibold shadow-[inset_0_0_0_1px_var(--color-ink)]"
+        className="hw-btn hw-btn-primary mt-6 h-11 px-5 text-[15px]"
       >
         {view === "all" ? "Reset search and filters" : "Browse all homes"}
       </button>
@@ -892,8 +892,8 @@ function ViewBin({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "press flex h-11 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold transition-colors duration-150",
-        active ? "bg-ink text-white" : "hover:bg-hover",
+        "press flex h-11 items-center gap-2 rounded-[var(--radius-ctl)] px-3.5 text-[14px] font-semibold transition-colors duration-150",
+        active ? "bg-accent-soft text-accent-ink" : "hover:bg-hover",
       )}
     >
       {icon}
@@ -904,7 +904,7 @@ function ViewBin({
           className={cn(
             "tabular grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] leading-none",
             bump > 0 && "hw-pop",
-            active ? "bg-white text-ink" : "bg-ink text-white",
+            active ? "bg-accent text-white" : "bg-sun text-ink",
           )}
         >
           {count}

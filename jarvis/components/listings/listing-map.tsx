@@ -310,8 +310,8 @@ export default function ListingMap({
       />
 
       {campusKm >= 6 && (
-        <div className="hw-swap absolute top-4 left-4 flex max-w-[70%] items-center gap-2 rounded-full bg-white py-1.5 pr-3.5 pl-1.5 text-[12px] shadow-[var(--shadow-pill)]">
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-white">
+        <div className="hw-swap absolute top-4 left-4 flex max-w-[70%] items-center gap-2 rounded-xl bg-surface py-1.5 pr-3.5 pl-1.5 text-[12px] shadow-[inset_0_0_0_1px_var(--color-line),var(--shadow-lift)]">
+          <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-accent text-white">
             <GraduationCapIcon size={13} weight="fill" />
           </span>
           <span className="truncate">
@@ -320,7 +320,7 @@ export default function ListingMap({
         </div>
       )}
 
-      <div className="absolute top-4 right-4 flex flex-col overflow-hidden rounded-xl bg-white shadow-[var(--shadow-pill)]">
+      <div className="absolute top-4 right-4 flex flex-col overflow-hidden rounded-xl bg-surface shadow-[inset_0_0_0_1px_var(--color-line),var(--shadow-lift)]">
         <button
           type="button"
           aria-label="Zoom in"
@@ -342,10 +342,10 @@ export default function ListingMap({
 
       {createPortal(
         <div className="pointer-events-none relative">
-          <span className="grid size-9 place-items-center rounded-full bg-ink text-white shadow-[0_0_0_4px_rgb(255_255_255/0.85),var(--shadow-float)]">
+          <span className="grid size-9 place-items-center rounded-xl bg-accent text-white shadow-[0_0_0_3px_rgb(255_255_255/0.9),3px_3px_0_3px_var(--color-accent-deep)]">
             <GraduationCapIcon size={18} weight="fill" />
           </span>
-          <span className="absolute top-1/2 left-full ml-2 -translate-y-1/2 rounded-full bg-white/95 px-2.5 py-1 text-[12px] leading-4 font-semibold whitespace-nowrap shadow-[var(--shadow-pill)]">
+          <span className="absolute top-1/2 left-full ml-2 -translate-y-1/2 rounded-lg bg-surface px-2.5 py-1 text-[12px] leading-4 font-semibold whitespace-nowrap shadow-[var(--shadow-pill)]">
             {campus.name}
           </span>
         </div>,
@@ -434,16 +434,16 @@ const PricePin = memo(function PricePin({
           className={cn(
             "hw-pin-face absolute top-1/2 left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full",
             "shadow-[0_0_0_1.5px_rgb(255_255_255),0_1px_4px_rgb(0_0_0/0.3)]",
-            outside && !saved ? "bg-ink-3" : "bg-ink",
+            outside && !saved ? "bg-ink-3" : "bg-accent",
             dot ? "scale-100 opacity-100" : "scale-50 opacity-0",
           )}
         />
         <span
           className={cn(
-            "hw-pin-face tabular flex h-7 items-center gap-1 rounded-full px-2.5 text-[13px] font-semibold whitespace-nowrap",
-            "shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_rgb(0_0_0/0.14)]",
+            "hw-pin-face tabular flex h-7 items-center gap-1 rounded-lg px-2 text-[13px] font-bold whitespace-nowrap",
+            "shadow-[0_0_0_1px_rgb(30_27_24/0.12),2px_2px_0_rgb(30_27_24/0.18)]",
             dot && "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
-            active ? "bg-ink text-white" : outside ? "bg-white text-ink-2" : "bg-white text-ink",
+            active ? "bg-accent text-white" : outside ? "bg-subtle text-ink-2" : "bg-surface text-ink",
             dot ? "scale-75 opacity-0" : active ? "scale-[1.08] opacity-100" : "scale-100 opacity-100",
           )}
         >
@@ -460,9 +460,9 @@ const PricePin = memo(function PricePin({
               e.stopPropagation();
               onOpenRef.current(listing.id);
             }}
-            className="press block w-full overflow-hidden rounded-2xl bg-white text-left shadow-[var(--shadow-sheet)]"
+            className="press block w-full overflow-hidden rounded-[var(--radius-card)] bg-surface p-1.5 text-left shadow-[var(--shadow-sheet)]"
           >
-            <span className="relative block aspect-[3/2] bg-hover">
+            <span className="relative block aspect-[3/2] overflow-hidden rounded-xl bg-hover">
               <Image
                 src={listing.photos[0].src}
                 alt={listing.photos[0].alt}
@@ -474,12 +474,12 @@ const PricePin = memo(function PricePin({
                 className="object-cover"
               />
             </span>
-            <span className="block p-3.5">
+            <span className="block px-2 pt-2.5 pb-1.5">
               <span className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-[14px] font-semibold">
                   {KIND_LABEL[listing.kind]} in {listing.location.neighbourhood}
                 </span>
-                <span className="tabular shrink-0 rounded-md bg-ink px-1.5 py-0.5 text-[12px] font-semibold text-white">
+                <span className="tabular shrink-0 rounded-md bg-accent-soft px-1.5 py-0.5 font-display text-[12px] font-bold text-accent-ink">
                   {view.scores.overall.value.toFixed(1)}
                 </span>
               </span>

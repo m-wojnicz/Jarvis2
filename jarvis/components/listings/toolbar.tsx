@@ -10,7 +10,7 @@ import { SORT_LABELS, type SortKey } from "@/lib/listings/query";
 export function SortMenu({ value, onChange }: { value: SortKey; onChange: (s: SortKey) => void }) {
   return (
     <Menu.Root>
-      <Menu.Trigger className="press flex h-10 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold transition-colors duration-150 hover:bg-hover data-[popup-open]:bg-hover">
+      <Menu.Trigger className="press flex h-10 items-center gap-1.5 rounded-[var(--radius-ctl)] px-3 text-[14px] font-semibold transition-colors duration-150 hover:bg-hover data-[popup-open]:bg-hover">
         <span className="hidden font-normal text-ink-2 sm:inline">Sort:</span> {SORT_LABELS[value]}
         <CaretDownIcon size={12} weight="bold" />
       </Menu.Trigger>
@@ -18,7 +18,7 @@ export function SortMenu({ value, onChange }: { value: SortKey; onChange: (s: So
         <Menu.Positioner sideOffset={6} align="end" className="z-50 outline-none">
           <Menu.Popup
             className={cn(
-              "hw-float-menu min-w-[220px] origin-[var(--transform-origin)] rounded-2xl bg-white p-1.5 shadow-[var(--shadow-sheet)] outline-none",
+              "hw-float-menu min-w-[220px] origin-[var(--transform-origin)] rounded-2xl bg-surface p-1.5 shadow-[var(--shadow-sheet)] outline-none",
               "transition-[scale,opacity] duration-150 ease-[var(--ease-out)]",
               "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             )}
@@ -28,7 +28,7 @@ export function SortMenu({ value, onChange }: { value: SortKey; onChange: (s: So
                 <Menu.RadioItem
                   key={key}
                   value={key}
-                  className="flex h-10 cursor-default items-center justify-between gap-6 rounded-xl px-3 text-[14px] outline-none select-none data-[checked]:font-semibold data-[highlighted]:bg-hover"
+                  className="flex h-10 cursor-default items-center justify-between gap-6 rounded-xl px-3 text-[14px] outline-none select-none data-[checked]:font-semibold data-[checked]:text-accent-ink data-[highlighted]:bg-hover"
                 >
                   {SORT_LABELS[key]}
                   <Menu.RadioItemIndicator>
@@ -63,8 +63,8 @@ export function FiltersTab({
       aria-controls={controls}
       onClick={onToggle}
       className={cn(
-        "press flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition-colors duration-150",
-        open ? "bg-ink text-white" : "shadow-[inset_0_0_0_1px_var(--color-line)] hover:shadow-[inset_0_0_0_1px_var(--color-ink)]",
+        "hw-btn h-10 shrink-0 px-4 text-[14px]",
+        open ? "hw-btn-primary" : "hw-btn-quiet",
       )}
     >
       <SlidersHorizontalIcon size={16} weight="bold" />
@@ -73,7 +73,7 @@ export function FiltersTab({
         <span
           className={cn(
             "tabular grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px]",
-            open ? "bg-white text-ink" : "bg-ink text-white",
+            open ? "bg-white text-accent-ink" : "bg-accent text-white",
           )}
         >
           {count}
@@ -88,7 +88,7 @@ export function MapSwitch({ on, onChange }: { on: boolean; onChange: (v: boolean
   return (
     <label
       htmlFor={id}
-      className="flex h-10 cursor-pointer items-center gap-2.5 rounded-full pr-1.5 pl-3.5 text-[14px] font-semibold transition-colors duration-150 hover:bg-hover"
+      className="flex h-10 cursor-pointer items-center gap-2.5 rounded-[var(--radius-ctl)] pr-1.5 pl-3.5 text-[14px] font-semibold transition-colors duration-150 hover:bg-hover"
     >
       <MapTrifoldIcon size={16} weight="bold" />
       Map
@@ -96,7 +96,7 @@ export function MapSwitch({ on, onChange }: { on: boolean; onChange: (v: boolean
         id={id}
         checked={on}
         onCheckedChange={onChange}
-        className="relative flex h-6 w-10 shrink-0 rounded-full bg-line p-0.5 transition-colors duration-200 data-[checked]:bg-ink"
+        className="relative flex h-6 w-10 shrink-0 rounded-full bg-line p-0.5 transition-colors duration-200 data-[checked]:bg-accent"
       >
         <Switch.Thumb className="block size-5 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-[translate] duration-200 ease-[var(--ease-out)] data-[checked]:translate-x-4" />
       </Switch.Root>

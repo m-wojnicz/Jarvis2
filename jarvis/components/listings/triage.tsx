@@ -233,7 +233,7 @@ export function TriageHint({ active, help, onClose }: { active: boolean; help: b
           visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0",
         )}
       >
-        <div className="flex items-center gap-4 rounded-full bg-ink py-2 pr-2 pl-4 text-[13px] text-white shadow-[var(--shadow-sheet)]">
+        <div className="flex items-center gap-4 rounded-2xl bg-ink py-2 pr-2 pl-4 text-[13px] text-white shadow-[var(--shadow-sheet)]">
           {KEYS.slice(0, 5).map(([keys, label]) => (
             <span key={label} className="flex items-center gap-1.5">
               {keys.map((k) => (
@@ -250,7 +250,7 @@ export function TriageHint({ active, help, onClose }: { active: boolean; help: b
               setOverride(true);
               localStorage.setItem(DISMISS_KEY, "1");
             }}
-            className="press grid size-7 place-items-center rounded-full text-white/70 transition-colors hover:bg-white/15 hover:text-white"
+            className="press grid size-7 place-items-center rounded-lg text-white/70 transition-colors hover:bg-white/15 hover:text-white"
           >
             <XIcon size={13} weight="bold" />
           </button>

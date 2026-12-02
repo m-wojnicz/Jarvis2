@@ -1,11 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import { ONBOARDING_SCRIPT } from "@/components/onboarding/script";
 import "./globals.css";
 
-const figtree = Figtree({
-  variable: "--font-figtree",
+const body = Plus_Jakarta_Sans({
+  variable: "--font-body",
   subsets: ["latin"],
+});
+
+// Headings: a grotesque with a little character, which carries most of the friendliness.
+const display = Bricolage_Grotesque({
+  variable: "--font-display-face",
+  subsets: ["latin"],
+  axes: ["opsz", "wdth"],
 });
 
 export const metadata: Metadata = {
@@ -16,13 +23,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#faf7f2",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // The onboarding script may mark <html> before hydration (see components/onboarding).
-    <html lang="en" className={`${figtree.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${body.variable} ${display.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: ONBOARDING_SCRIPT }} />
       </head>

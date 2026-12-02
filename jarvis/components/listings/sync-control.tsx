@@ -73,7 +73,7 @@ export function SyncControl({ config }: { config: SyncConfig | null }) {
 
   if (!config) return null;
   const dot =
-    status.phase === "offline" ? "bg-[#c2410c]" : status.phase === "syncing" ? "bg-ink-3 animate-pulse" : "bg-ink";
+    status.phase === "offline" ? "bg-[#c2410c]" : status.phase === "syncing" ? "bg-ink-3 animate-pulse" : "bg-accent";
 
   return (
     <Popover.Root
@@ -85,12 +85,12 @@ export function SyncControl({ config }: { config: SyncConfig | null }) {
     >
       <Popover.Trigger
         aria-label={`Your devices (${label(status.phase)})`}
-        className="press relative flex h-11 items-center gap-2 rounded-full px-3 text-[14px] font-semibold transition-colors duration-150 hover:bg-hover data-[popup-open]:bg-hover"
+        className="press relative flex h-11 items-center gap-2 rounded-[var(--radius-ctl)] px-3 text-[14px] font-semibold transition-colors duration-150 hover:bg-hover data-[popup-open]:bg-hover"
       >
         <DevicesIcon size={18} />
         <span className="hidden xl:inline">Devices</span>
         {status.phase !== "off" && (
-          <span aria-hidden className={cn("absolute top-2.5 left-7 size-2 rounded-full ring-2 ring-white", dot)} />
+          <span aria-hidden className={cn("absolute top-2.5 left-7 size-2 rounded-full ring-2 ring-canvas", dot)} />
         )}
       </Popover.Trigger>
       <Popover.Portal>
@@ -99,7 +99,7 @@ export function SyncControl({ config }: { config: SyncConfig | null }) {
             ref={popupRef}
             initialFocus={popupRef}
             className={cn(
-              "hw-float-menu w-[min(360px,calc(100vw-24px))] origin-[var(--transform-origin)] rounded-3xl bg-white p-5 shadow-[var(--shadow-sheet)] outline-none",
+              "hw-float-menu w-[min(360px,calc(100vw-24px))] origin-[var(--transform-origin)] rounded-3xl bg-surface p-5 shadow-[var(--shadow-sheet)] outline-none",
               "transition-[scale,opacity] duration-150 ease-[var(--ease-out)]",
               "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             )}
@@ -112,7 +112,7 @@ export function SyncControl({ config }: { config: SyncConfig | null }) {
                     type="button"
                     onClick={() => setView("devices")}
                     aria-label="Back to devices"
-                    className="press -ml-2 grid size-9 place-items-center rounded-full hover:bg-hover"
+                    className="press -ml-2 grid size-9 place-items-center rounded-[10px] hover:bg-hover"
                   >
                     <ArrowLeftIcon size={16} weight="bold" />
                   </button>
@@ -264,7 +264,7 @@ function SyncPanel({
           <button
             type="submit"
             disabled={normalized.length !== 6 || busy}
-            className="press h-11 rounded-xl bg-ink px-4 text-[14px] font-semibold text-white transition-opacity disabled:opacity-30"
+            className="hw-btn hw-btn-primary h-11 px-4 text-[14px]"
           >
             {busy ? "Linking…" : "Link"}
           </button>

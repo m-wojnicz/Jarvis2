@@ -190,7 +190,7 @@ function OnboardingFlow({ listings, now, initialSearch, loading, collecting, onC
           <button
             type="button"
             onClick={finish}
-            className="press h-9 rounded-full px-3.5 text-[14px] font-semibold text-ink-2 transition-colors hover:bg-hover hover:text-ink"
+            className="press h-9 rounded-[var(--radius-ctl)] px-3.5 text-[14px] font-semibold text-ink-2 transition-colors hover:bg-hover hover:text-ink"
           >
             Skip
           </button>
@@ -394,7 +394,7 @@ function OnboardingFlow({ listings, now, initialSearch, loading, collecting, onC
             <button
               type="button"
               onClick={back}
-              className="press inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold underline-offset-4 hover:underline"
+              className="press inline-flex h-11 items-center gap-1.5 rounded-[var(--radius-ctl)] px-3 text-[15px] font-semibold transition-colors hover:bg-hover"
             >
               <ArrowLeftIcon size={16} weight="bold" aria-hidden="true" />
               Back
@@ -402,7 +402,7 @@ function OnboardingFlow({ listings, now, initialSearch, loading, collecting, onC
             <button
               type="button"
               onClick={next}
-              className="press inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-semibold text-white transition-opacity hover:opacity-90"
+              className="hw-btn hw-btn-primary h-12 px-6 text-[15px]"
             >
               {editing ? "Done" : question === QUESTIONS.length - 1 ? "See my homes" : "Continue"}
               <ArrowRightIcon size={16} weight="bold" aria-hidden="true" />
@@ -440,10 +440,10 @@ function Welcome({
         id="hw-ob-title"
         ref={headingRef}
         tabIndex={-1}
-        className="hw-ob-item mt-3 text-[36px] leading-[1.05] font-semibold tracking-[-0.035em] sm:text-[56px]"
+        className="hw-ob-item mt-3 text-[38px] leading-[1.04] font-bold tracking-[-0.04em] sm:text-[60px]"
         style={{ "--i": 1, outline: "none" } as React.CSSProperties}
       >
-        Find a student home without the twelve open tabs.
+        Find a <span className="hw-mark">student home</span> without the twelve open tabs.
       </h1>
       <p
         className="hw-ob-item mt-5 max-w-[52ch] text-[17px] leading-7 text-ink-2"
@@ -466,7 +466,7 @@ function Welcome({
         <button
           type="button"
           onClick={onStart}
-          className="press inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-ink px-8 text-[16px] font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto"
+          className="hw-btn hw-btn-primary h-14 w-full px-8 text-[16px] sm:w-auto"
         >
           Let’s go
           <ArrowRightIcon size={18} weight="bold" aria-hidden="true" />
@@ -513,7 +513,7 @@ function Done({
   return (
     <div className="flex min-h-[calc(100dvh/var(--ob-zoom,1)-12rem)] flex-col justify-center">
       <span
-        className="hw-ob-item grid size-12 place-items-center rounded-full bg-ink text-white"
+        className="hw-ob-item grid size-12 place-items-center rounded-xl bg-accent text-white shadow-[var(--shadow-lift-accent)]"
         style={{ "--i": 0 } as React.CSSProperties}
       >
         <CheckIcon size={22} weight="bold" aria-hidden="true" />
@@ -522,10 +522,10 @@ function Done({
         id="hw-ob-title"
         ref={headingRef}
         tabIndex={-1}
-        className="hw-ob-item mt-6 text-[36px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[44px]"
+        className="hw-ob-item mt-6 text-[38px] leading-[1.08] font-bold tracking-[-0.035em] sm:text-[48px]"
         style={{ "--i": 1, outline: "none" } as React.CSSProperties}
       >
-        You’re all set.
+        You’re <span className="hw-mark">all set</span>.
       </h1>
       <p className="hw-ob-item mt-3 text-[17px] leading-7 text-ink-2" style={{ "--i": 2 } as React.CSSProperties} aria-live="polite">
         {loading ? (
@@ -552,7 +552,7 @@ function Done({
       </p>
 
       <dl
-        className="hw-ob-item mt-8 divide-y divide-line-soft rounded-2xl shadow-[inset_0_0_0_1px_var(--color-line)]"
+        className="hw-ob-item mt-8 divide-y divide-line rounded-[var(--radius-card)] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)]"
         style={{ "--i": 3 } as React.CSSProperties}
       >
         {rows.map((row) => (
@@ -562,7 +562,7 @@ function Done({
             <button
               type="button"
               onClick={() => onEdit(row.step)}
-              className="shrink-0 text-[14px] font-semibold underline underline-offset-4"
+              className="shrink-0 rounded-lg px-2 py-1 text-[14px] font-semibold text-accent-ink transition-colors hover:bg-accent-soft"
               aria-label={`Change ${STEP_NAMES[row.step]}`}
             >
               Change
@@ -575,7 +575,7 @@ function Done({
         <button
           type="button"
           onClick={onFinish}
-          className="press inline-flex h-14 items-center gap-2 rounded-full bg-ink px-8 text-[16px] font-semibold text-white transition-opacity hover:opacity-90"
+          className="hw-btn hw-btn-primary h-14 px-8 text-[16px]"
         >
           Show my homes
           <ArrowRightIcon size={18} weight="bold" aria-hidden="true" />
@@ -603,7 +603,7 @@ function Progress({ value, question }: { value: number; question: number }) {
       className="absolute inset-x-0 bottom-0 h-1.5 bg-line-soft"
     >
       <div
-        className="h-full origin-left bg-ink transition-transform duration-700 ease-[var(--ease-out)]"
+        className="h-full origin-left bg-accent transition-transform duration-700 ease-[var(--ease-out)]"
         style={{ transform: `scaleX(${value})` }}
       />
     </div>
@@ -623,14 +623,14 @@ function Question({
 }) {
   return (
     <div>
-      <p className="hw-ob-item tabular text-[14px] font-semibold text-ink-2" style={{ "--i": 0 } as React.CSSProperties}>
+      <p className="hw-ob-item tabular text-[14px] font-semibold text-accent-ink" style={{ "--i": 0 } as React.CSSProperties}>
         Question {index + 1} of {QUESTIONS.length}
       </p>
       <h1
         id="hw-ob-title"
         ref={ref}
         tabIndex={-1}
-        className="hw-ob-item mt-2 text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[40px]"
+        className="hw-ob-item mt-2 text-[32px] leading-[1.08] font-bold tracking-[-0.035em] sm:text-[42px]"
         style={{ "--i": 1, outline: "none" } as React.CSSProperties}
       >
         {title}
@@ -670,22 +670,22 @@ function OptionCard({
       aria-checked={selected}
       onClick={onClick}
       className={cn(
-        "press relative flex w-full gap-4 rounded-2xl text-left transition-[box-shadow,background-color] duration-150",
+        "relative flex w-full gap-4 rounded-[var(--radius-card)] text-left transition-[box-shadow,background-color,translate] duration-150 ease-[var(--ease-out)] active:translate-x-px active:translate-y-px",
         stacked ? "items-center p-5 sm:flex-col sm:items-start" : "items-center",
         compact ? "p-4" : !stacked && "p-5",
         selected
-          ? "bg-subtle shadow-[inset_0_0_0_2px_var(--color-ink)]"
-          : "shadow-[inset_0_0_0_1px_var(--color-line)] [@media(hover:hover)]:hover:shadow-[inset_0_0_0_1px_var(--color-ink)]",
+          ? "bg-accent-soft shadow-[inset_0_0_0_2px_var(--color-accent),3px_3px_0_var(--color-accent-deep)]"
+          : "bg-surface shadow-[inset_0_0_0_1px_var(--color-line),3px_3px_0_rgb(30_27_24/0.08)] [@media(hover:hover)]:hover:shadow-[inset_0_0_0_1px_var(--color-ink-3),3px_3px_0_rgb(30_27_24/0.14)]",
       )}
     >
       <span
         className={cn(
-          "grid shrink-0 place-items-center rounded-full transition-colors duration-150",
+          "grid shrink-0 place-items-center rounded-xl transition-colors duration-150",
           compact ? "size-10" : "size-12",
-          selected ? "bg-ink text-white" : "bg-subtle text-ink",
+          selected ? "bg-accent text-white" : "bg-accent-soft text-accent-ink",
         )}
       >
-        <IconCmp size={compact ? 20 : 22} weight={selected ? "fill" : "regular"} aria-hidden="true" />
+        <IconCmp size={compact ? 20 : 22} weight="duotone" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[16px] font-semibold">{title}</span>
@@ -697,7 +697,7 @@ function OptionCard({
           "grid size-6 shrink-0 place-items-center transition-colors duration-150",
           multi ? "rounded-md" : "rounded-full",
           stacked && "sm:absolute sm:top-5 sm:right-5",
-          selected ? "bg-ink text-white" : "shadow-[inset_0_0_0_1.5px_var(--color-line)]",
+          selected ? "bg-accent text-white" : "bg-surface shadow-[inset_0_0_0_1.5px_var(--color-line)]",
         )}
       >
         {selected && <CheckIcon size={13} weight="bold" />}
@@ -708,8 +708,8 @@ function OptionCard({
 
 function Perk({ icon: IconCmp, title, text }: { icon: Icon; title: string; text: string }) {
   return (
-    <li className="flex gap-3 rounded-2xl bg-subtle p-3.5 sm:block sm:p-4">
-      <IconCmp size={22} aria-hidden="true" className="shrink-0" />
+    <li className="flex gap-3 rounded-[var(--radius-card)] bg-surface p-3.5 shadow-[inset_0_0_0_1px_var(--color-line)] sm:block sm:p-4">
+      <IconCmp size={24} weight="duotone" aria-hidden="true" className="shrink-0 text-accent" />
       <div>
         <p className="text-[15px] font-semibold sm:mt-3">{title}</p>
         <p className="mt-0.5 text-[14px] leading-5 text-ink-2 sm:mt-1">{text}</p>

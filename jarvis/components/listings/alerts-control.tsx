@@ -60,7 +60,7 @@ export function AlertsControl({ enabled }: { enabled: boolean }) {
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
         aria-label={on ? "Alerts for new matches (on)" : "Alerts for new matches"}
-        className="press hidden h-11 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold transition-colors hover:bg-hover data-[popup-open]:bg-hover sm:flex"
+        className="press hidden h-11 items-center gap-2 rounded-[var(--radius-ctl)] px-3.5 text-[14px] font-semibold transition-colors hover:bg-hover data-[popup-open]:bg-hover sm:flex"
       >
         {on ? <BellRingingIcon size={18} weight="fill" /> : <BellIcon size={18} />}
         <span className="hidden xl:inline">Alerts</span>
@@ -71,7 +71,7 @@ export function AlertsControl({ enabled }: { enabled: boolean }) {
             ref={popupRef}
             initialFocus={popupRef}
             className={cn(
-              "hw-float-menu w-[min(340px,calc(100vw-24px))] origin-[var(--transform-origin)] rounded-3xl bg-white p-5 shadow-[var(--shadow-sheet)] outline-none",
+              "hw-float-menu w-[min(340px,calc(100vw-24px))] origin-[var(--transform-origin)] rounded-3xl bg-surface p-5 shadow-[var(--shadow-sheet)] outline-none",
               "transition-[scale,opacity] duration-150 ease-[var(--ease-out)]",
               "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             )}
@@ -171,7 +171,7 @@ export function AlertsBody({ onNeedEmail }: { onNeedEmail: () => void }) {
             {signedIn || emailOn ? (
               <Toggle checked={emailOn} disabled={!settings || busy !== null} onChange={toggleEmail} label="Email alerts" />
             ) : (
-              <button type="button" onClick={onNeedEmail} className="press h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold shadow-[inset_0_0_0_1px_var(--color-line)] hover:shadow-[inset_0_0_0_1px_var(--color-ink)]">
+              <button type="button" onClick={onNeedEmail} className="press h-9 shrink-0 rounded-[10px] px-3.5 text-[13px] font-semibold shadow-[inset_0_0_0_1px_var(--color-line)] hover:shadow-[inset_0_0_0_1px_var(--color-ink)]">
                 Add email
               </button>
             )}
@@ -206,7 +206,7 @@ function Toggle({ checked, disabled, onChange, label }: { checked: boolean; disa
       disabled={disabled}
       onCheckedChange={onChange}
       aria-label={label}
-      className="relative flex h-6 w-10 shrink-0 rounded-full bg-line p-0.5 transition-colors duration-200 data-[checked]:bg-ink data-[disabled]:opacity-50"
+      className="relative flex h-6 w-10 shrink-0 rounded-full bg-line p-0.5 transition-colors duration-200 data-[checked]:bg-accent data-[disabled]:opacity-50"
     >
       <Switch.Thumb className="block size-5 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-[translate] duration-200 ease-[var(--ease-out)] data-[checked]:translate-x-4" />
     </Switch.Root>

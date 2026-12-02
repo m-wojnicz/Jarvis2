@@ -135,7 +135,7 @@ const CSS = `
 .hw-cal-day:active:not(:disabled) { transform: scale(0.94); }
 .hw-cal-band { transition: background-color 150ms ease; }
 @media (hover: hover) {
-  .hw-cal-day:not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .hw-cal-day:not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--color-accent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hw-cal-next, .hw-cal-prev { animation-name: hw-cal-fade; }
@@ -194,7 +194,7 @@ const DayCell = memo(function DayCell({
           "hw-cal-band absolute inset-y-0 left-0",
           band === 2 ? "right-1/2" : "right-0",
           band === 3 && "left-1/2",
-          band === 0 ? "bg-transparent" : "bg-subtle",
+          band === 0 ? "bg-transparent" : "bg-accent-soft",
           roundStart && "rounded-l-full",
           roundEnd && "rounded-r-full",
         )}
@@ -208,9 +208,9 @@ const DayCell = memo(function DayCell({
         aria-current={isToday ? "date" : undefined}
         aria-describedby={showDot ? descId : undefined}
         className={cn(
-          "hw-cal-day tabular relative flex size-10 items-center justify-center rounded-full text-[14px] leading-none sm:size-11",
+          "hw-cal-day tabular relative flex size-10 items-center justify-center rounded-[11px] text-[14px] leading-none sm:size-11",
           disabled ? "cursor-default text-ink-3" : "cursor-pointer",
-          selected ? "bg-ink font-semibold text-white" : "bg-transparent",
+          selected ? "bg-accent font-semibold text-white shadow-[2px_2px_0_var(--color-accent-deep)]" : "bg-transparent",
           !selected && !disabled && "text-ink",
           isToday && !selected ? "font-semibold" : !selected && "font-medium",
         )}

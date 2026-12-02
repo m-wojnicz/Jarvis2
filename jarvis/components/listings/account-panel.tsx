@@ -15,7 +15,7 @@ import { accountStore, continueWithEmail, prepareAccount, sendPasswordReset, set
 const field =
   "h-11 w-full rounded-xl bg-subtle px-3 text-[16px] outline-none placeholder:text-ink-3 focus:ring-2 focus:ring-ink";
 const primary =
-  "press h-11 w-full rounded-xl bg-ink px-4 text-[14px] font-semibold text-white transition-opacity disabled:opacity-30";
+  "hw-btn hw-btn-primary h-11 w-full px-4 text-[14px]";
 const quiet = "text-[12px] text-ink-3 underline underline-offset-4 hover:text-ink";
 
 export function AccountPanel({ onBack }: { onBack: () => void }) {
@@ -25,7 +25,7 @@ export function AccountPanel({ onBack }: { onBack: () => void }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onBack} aria-label="Back to devices" className="press -ml-2 grid size-9 place-items-center rounded-full hover:bg-hover">
+        <button type="button" onClick={onBack} aria-label="Back to devices" className="press -ml-2 grid size-9 place-items-center rounded-[10px] hover:bg-hover">
           <ArrowLeftIcon size={16} weight="bold" />
         </button>
         <Popover.Title className="text-[17px] font-semibold tracking-[-0.01em]">

@@ -1,37 +1,60 @@
 @import "tailwindcss";
 
 /*
- * Housewatch — monochrome, light.
- * Ink carries the hierarchy; photography carries the colour.
+ * Housewatch — warm paper, Delft blue.
+ * Paper and warm ink carry the calm; one blue accent marks everything you can act on or have
+ * chosen; sun-yellow is a highlighter, used sparingly. Shapes are soft squares with a crisp
+ * offset "lift" on things you press. Photography still carries most of the colour.
  */
 @theme inline {
-  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-face), var(--font-body), ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme static {
-  --color-ink: #222222;
-  --color-ink-2: #5e5e5e; /* secondary text, 6.4:1 on white */
-  --color-ink-3: #8a8a8a; /* icons, disabled, never body text */
-  --color-line: #dddddd;
-  --color-line-soft: #ebebeb;
-  --color-subtle: #f7f7f7;
-  --color-hover: #f2f2f2;
-  --color-canvas: #ffffff;
+  --color-ink: #1e1b18;
+  --color-ink-2: #5d574f; /* secondary text, 6.6:1 on paper */
+  --color-ink-3: #8c857b; /* icons, disabled, never body text */
+  --color-line: #e3dccf;
+  --color-line-soft: #ece6db;
+  --color-subtle: #f3eee5;
+  --color-hover: #efe9de;
+  --color-canvas: #faf7f2;
+  --color-surface: #ffffff;
+
+  --color-accent: #2b4be0;
+  --color-accent-hover: #2340cc;
+  --color-accent-deep: #172c9c; /* the lift under blue buttons */
+  --color-accent-soft: #e8ecff;
+  --color-accent-ink: #1d34b0; /* blue text on paper or the soft tint */
+
+  --color-sun: #ffd84d;
+  --color-sun-soft: #fff4c4;
+
+  --color-fit: #1d7348;
+  --color-fit-soft: #e1f3e8;
+  --color-check: #8a5800;
+  --color-check-soft: #fff0cf;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
-  /* Layered, neutral shadows. One elevation method per element: shadow OR hairline. */
-  --shadow-pill: 0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.06),
-    0 4px 12px -2px rgb(0 0 0 / 0.08);
-  --shadow-float: 0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 1px -0.5px rgb(0 0 0 / 0.06),
-    0 3px 3px -1.5px rgb(0 0 0 / 0.06), 0 6px 6px -3px rgb(0 0 0 / 0.06),
-    0 12px 12px -6px rgb(0 0 0 / 0.06), 0 24px 24px -12px rgb(0 0 0 / 0.06);
-  --shadow-sheet: 0 0 0 1px rgb(0 0 0 / 0.04), 0 8px 28px rgb(0 0 0 / 0.12),
-    0 32px 64px -24px rgb(0 0 0 / 0.2);
+  /* Warm, layered shadows for floating layers. Pressable things use the lift instead. */
+  --shadow-pill: 0 0 0 1px rgb(60 45 20 / 0.06), 0 1px 2px rgb(60 45 20 / 0.06),
+    0 4px 12px -2px rgb(60 45 20 / 0.08);
+  --shadow-float: 0 0 0 1px rgb(60 45 20 / 0.05), 0 1px 1px -0.5px rgb(60 45 20 / 0.06),
+    0 3px 3px -1.5px rgb(60 45 20 / 0.06), 0 6px 6px -3px rgb(60 45 20 / 0.06),
+    0 12px 12px -6px rgb(60 45 20 / 0.06), 0 24px 24px -12px rgb(60 45 20 / 0.06);
+  --shadow-sheet: 0 0 0 1px rgb(60 45 20 / 0.06), 0 8px 28px rgb(60 45 20 / 0.12),
+    0 32px 64px -24px rgb(60 45 20 / 0.22);
+  /* The signature: a crisp offset, no blur. */
+  --shadow-lift: 2px 2px 0 rgb(30 27 24 / 0.16);
+  --shadow-lift-accent: 2px 2px 0 var(--color-accent-deep);
 
-  --radius-card: 16px;
+  --radius-card: 18px;
+  --radius-ctl: 12px;
 }
 
 :root {
@@ -50,17 +73,28 @@ html {
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
-  font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+  /* Plus Jakarta's word space is narrow (0.17em); small UI text needs ~0.23em to scan. */
+  word-spacing: 0.06em;
 }
 
 ::selection {
-  background: var(--color-ink);
-  color: #fff;
+  background: var(--color-sun);
+  color: var(--color-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* Headings use the display face; it carries most of the personality on its own. */
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  word-spacing: normal;
 }
 
 /* Numbers that change should never jitter. */
@@ -68,14 +102,18 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * Longhands on purpose: the text-wrap shorthand also resets text-wrap-mode, and as unlayered CSS
+ * it would beat Tailwind's `truncate` (white-space: nowrap) on every heading and paragraph.
+ */
 h1,
 h2,
 h3 {
-  text-wrap: balance;
+  text-wrap-style: balance;
 }
 
 p {
-  text-wrap: pretty;
+  text-wrap-style: pretty;
 }
 
 .no-scrollbar {
@@ -83,6 +121,72 @@ p {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/*
+ * Buttons. Soft squares; the primary one sits on its lift and sinks into it when pressed.
+ *   .hw-btn          base: height, radius, weight, press
+ *   .hw-btn-primary  blue on its deep-blue lift
+ *   .hw-btn-quiet    white with a hairline and the ink lift
+ *   .hw-lift         the ink lift on anything (selected tiles, floating chips)
+ */
+.hw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--radius-ctl);
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    translate 140ms var(--ease-out),
+    box-shadow 140ms var(--ease-out),
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.hw-btn-primary {
+  background: var(--color-accent);
+  color: #fff;
+  box-shadow: var(--shadow-lift-accent);
+}
+@media (hover: hover) {
+  .hw-btn-primary:hover {
+    background: var(--color-accent-hover);
+  }
+  .hw-btn-quiet:hover {
+    background: var(--color-subtle);
+  }
+}
+.hw-btn-quiet {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    var(--shadow-lift);
+}
+.hw-btn-primary:active,
+.hw-btn-quiet:active {
+  translate: 2px 2px;
+  box-shadow: 0 0 0 transparent;
+}
+.hw-btn-quiet:active {
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.hw-btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.hw-lift {
+  box-shadow: var(--shadow-lift);
+}
+
+/* Sun-yellow highlighter behind a word in a heading. */
+.hw-mark {
+  background: linear-gradient(transparent 58%, var(--color-sun) 58%, var(--color-sun) 92%, transparent 92%);
+  padding-inline: 0.08em;
+  margin-inline: -0.08em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 /* Press feedback for anything clickable. 160ms, never on hover-only devices' hover. */
@@ -95,7 +199,7 @@ p {
 
 /* MapLibre: strip the default chrome, keep attribution (required by OSM/OpenFreeMap). */
 .maplibregl-map {
-  font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 .maplibregl-ctrl-attrib {
   font-size: 10px;
@@ -109,6 +213,10 @@ p {
 @media (prefers-reduced-motion: reduce) {
   .press:active {
     transform: none;
+  }
+  .hw-btn-primary:active,
+  .hw-btn-quiet:active {
+    translate: none;
   }
 }
 
@@ -131,6 +239,10 @@ p {
  * Only the photo (and what sits on it) rises; the text fades in place. Text on a moving layer
  * is re-rasterised when the transform ends, which read as a "chop" in the last frames.
  */
+.hw-rise article {
+  animation: hw-fade 360ms ease-out both;
+  animation-delay: var(--rise-delay, 0s);
+}
 .hw-rise article > :not(.hw-card-text) {
   animation: hw-rise 460ms var(--ease-out) both;
   animation-delay: var(--rise-delay, 0s);

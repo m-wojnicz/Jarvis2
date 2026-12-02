@@ -3,7 +3,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Slider } from "@base-ui/react/slider";
 import NumberFlow from "@number-flow/react";
-import { CheckIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CheckIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { startTransition, useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { formatDay, formatEUR } from "@/lib/listings/format";
@@ -100,6 +100,13 @@ export function availabilitySummary(c: SearchCriteria, now: string) {
   return `${moveInSummary(c, now)} → ${moveOutSummary(c)}`;
 }
 
+/** The date chip in the search sentence: "any date", "1 Feb", "1 Feb → 1 Jul". Flex lives in the title. */
+function sentenceDates(c: SearchCriteria, now: string) {
+  const out = c.moveOut === null ? "" : formatDay(c.moveOut, now);
+  if (c.moveIn === null) return out ? `now → ${out}` : "any date";
+  return out ? `${formatDay(c.moveIn, now)} → ${out}` : formatDay(c.moveIn, now);
+}
+
 export function budgetSummary(budget: number | null) {
   return budget === null ? "Any budget" : `Up to ${formatEUR(budget)}`;
 }
@@ -109,7 +116,7 @@ export function budgetSummary(budget: number | null) {
 /* ------------------------------------------------------------------ */
 
 const outlined =
-  "text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)] [@media(hover:hover)]:hover:text-ink [@media(hover:hover)]:hover:shadow-[inset_0_0_0_1px_var(--color-ink)]";
+  "bg-surface text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)] [@media(hover:hover)]:hover:text-ink [@media(hover:hover)]:hover:shadow-[inset_0_0_0_1px_var(--color-ink-3)]";
 
 /** One compact row of tolerances. Same weight selected or not, so nothing reflows. */
 function Tolerance({
@@ -143,8 +150,8 @@ function Tolerance({
             disabled={disabled}
             onClick={() => onChange(o.days)}
             className={cn(
-              "press tabular h-8 rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap sm:px-3 transition-[color,background-color,box-shadow] duration-150",
-              selected ? "bg-ink text-white" : outlined,
+              "press tabular h-8 rounded-[10px] px-2.5 text-[13px] font-medium whitespace-nowrap sm:px-3 transition-[color,background-color,box-shadow] duration-150",
+              selected ? "bg-accent text-white" : outlined,
               disabled && "pointer-events-none",
             )}
           >
@@ -232,8 +239,8 @@ function MoveOutSection({ criteria, onChange, now, months = 2, onPick }: PanelPr
             onPick?.();
           }}
           className={cn(
-            "press h-8 rounded-full px-3.5 text-[13px] font-medium transition-[color,background-color,box-shadow] duration-150",
-            indefinite ? "bg-ink text-white" : outlined,
+            "press h-8 rounded-[10px] px-3.5 text-[13px] font-medium transition-[color,background-color,box-shadow] duration-150",
+            indefinite ? "bg-accent text-white" : outlined,
           )}
         >
           Indefinite
@@ -288,7 +295,7 @@ export function UniversityPanel({ criteria, onChange, onAdvance }: PanelProps) {
           placeholder="University or city"
           autoComplete="off"
           spellCheck={false}
-          className="h-11 w-full rounded-xl bg-subtle pr-3 pl-10 text-[15px] outline-none placeholder:text-ink-3 focus:shadow-[inset_0_0_0_1.5px_var(--color-ink)]"
+          className="h-11 w-full rounded-xl bg-subtle pr-3 pl-10 text-[15px] outline-none placeholder:text-ink-3 focus:shadow-[inset_0_0_0_1.5px_var(--color-accent)]"
         />
       </label>
       <div className="-mx-1 mt-3 max-h-[min(380px,52vh)] overflow-y-auto overscroll-contain px-1 [scrollbar-width:thin]">
@@ -324,7 +331,7 @@ export function UniversityPanel({ criteria, onChange, onAdvance }: PanelProps) {
                           aria-hidden="true"
                           className={cn(
                             "grid size-5 shrink-0 place-items-center rounded-full transition-colors duration-150",
-                            selected ? "bg-ink text-white" : "shadow-[inset_0_0_0_1.5px_var(--color-line)]",
+                            selected ? "bg-accent text-white" : "shadow-[inset_0_0_0_1.5px_var(--color-line)]",
                           )}
                         >
                           {selected && <CheckIcon size={11} weight="bold" />}
@@ -379,7 +386,7 @@ export function AvailabilityPanel(props: PanelProps) {
             onClick={() => setTab(t.key)}
             className={cn(
               "press rounded-xl px-4 py-2.5 text-left transition-[background-color,box-shadow] duration-150",
-              tab === t.key ? "bg-white shadow-[var(--shadow-pill)]" : "hover:bg-hover",
+              tab === t.key ? "bg-surface shadow-[inset_0_0_0_1px_var(--color-line),var(--shadow-lift)]" : "hover:bg-hover",
             )}
           >
             <span className="block text-[12px] font-semibold">{t.label}</span>
@@ -422,7 +429,7 @@ const BUDGET_CSS = `
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--color-ink);
+  background: var(--color-accent);
   opacity: 0;
   transition: opacity 200ms var(--ease-out) var(--d, 0ms);
 }
@@ -562,25 +569,25 @@ export function BudgetPanel({ criteria, onChange, onChangeLive, listings }: Pane
       >
         <Slider.Control className="group/slider flex h-10 cursor-pointer touch-none items-center select-none">
           <Slider.Track className="h-1 w-full rounded-full bg-line">
-            <Slider.Indicator className="rounded-full bg-ink" />
+            <Slider.Indicator className="rounded-full bg-accent" />
             <Slider.Thumb
               aria-label="Maximum monthly budget"
               getAriaValueText={(_, v) => (v >= BUDGET_MAX ? "Any budget" : `Up to ${formatEUR(v)}`)}
               className={cn(
-                "hw-thumb relative grid size-8 cursor-grab place-items-center rounded-full bg-white outline-offset-4 active:cursor-grabbing",
-                "shadow-[0_0_0_1px_rgb(0_0_0/0.08),0_2px_8px_rgb(0_0_0/0.18)]",
-                "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink",
+                "hw-thumb relative grid size-8 cursor-grab place-items-center rounded-full bg-surface outline-offset-4 active:cursor-grabbing",
+                "shadow-[inset_0_0_0_2px_var(--color-accent),2px_2px_0_rgb(30_27_24/0.16)]",
+                "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent",
               )}
             >
               <span aria-hidden="true" className="flex gap-[3px]">
-                <span className="h-2.5 w-px bg-ink-3" />
-                <span className="h-2.5 w-px bg-ink-3" />
+                <span className="h-2.5 w-px bg-accent" />
+                <span className="h-2.5 w-px bg-accent" />
               </span>
               {/* Value bubble rides on the thumb while dragging and springs in. */}
               <span
                 aria-hidden="true"
                 data-show={dragging ? "" : undefined}
-                className="hw-bubble tabular pointer-events-none absolute bottom-full mb-2.5 min-w-[52px] rounded-lg bg-ink px-2 py-1 text-center text-[12px] font-semibold whitespace-nowrap text-white"
+                className="hw-bubble tabular pointer-events-none absolute bottom-full mb-2.5 min-w-[52px] rounded-lg bg-accent px-2 py-1 text-center text-[12px] font-semibold whitespace-nowrap text-white"
               >
                 {anyBudget ? "Any" : formatEUR(value)}
               </span>
@@ -634,7 +641,6 @@ export function SearchPill(props: SearchProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const { ref: contentRef, height } = useContentHeight();
-  const index = active ? SEGMENTS.indexOf(active) : 0;
   // When the panel last opened: the press that opened it must never also close it.
   const openedAt = useRef(0);
 
@@ -665,93 +671,78 @@ export function SearchPill(props: SearchProps) {
     };
   }, [active]);
 
-  const segments: Array<{ key: Segment; label: string; value: string }> = [
-    { key: "university", label: "University", value: universityById(criteria.university).short },
-    { key: "availability", label: "Availability", value: availabilitySummary(criteria, now) },
-    { key: "budget", label: "Budget", value: budgetSummary(criteria.budget) },
+  const budgetChip = criteria.budget === null ? "any budget" : formatEUR(criteria.budget);
+  const segments: Array<{ key: Segment; lead: string; value: string; label: string; title: string }> = [
+    {
+      key: "university",
+      lead: "Homes near",
+      value: universityById(criteria.university).short,
+      label: "University",
+      title: universityById(criteria.university).name,
+    },
+    {
+      key: "availability",
+      lead: "from",
+      value: sentenceDates(criteria, now),
+      label: "Dates",
+      title: availabilitySummary(criteria, now),
+    },
+    {
+      key: "budget",
+      lead: criteria.budget === null ? "for" : "up to",
+      value: budgetChip,
+      label: "Budget",
+      title: budgetSummary(criteria.budget),
+    },
   ];
 
   const Panel = PANELS[active ?? "university"];
 
   return (
-    <div ref={rootRef} className="relative [--seg-w:152px] xl:[--seg-w:196px]" data-active={active ? "" : undefined}>
+    <div ref={rootRef} className="relative" data-active={active ? "" : undefined}>
+      {/* A sentence you fill in: each blue chip opens its panel. */}
       <div
         role="group"
         aria-label="Your search"
         className={cn(
-          "relative flex h-[58px] items-center rounded-full p-1 transition-[background-color,box-shadow] duration-200",
-          active ? "bg-line-soft" : "bg-white shadow-[var(--shadow-pill)]",
+          "relative flex h-[54px] items-center rounded-2xl bg-surface pr-2 pl-2 text-[15px] transition-[box-shadow] duration-200 xl:pl-4",
+          active
+            ? "shadow-[inset_0_0_0_1.5px_var(--color-accent)]"
+            : "shadow-[inset_0_0_0_1px_var(--color-line),var(--shadow-lift)]",
         )}
       >
-        {/* One white highlight slides between segments on the compositor (translate only). */}
-        {active && (
-          <span
-            aria-hidden="true"
-            className="absolute top-1 bottom-1 left-1 w-[var(--seg-w)] rounded-full bg-white shadow-[var(--shadow-float)] transition-[translate,opacity] duration-300 ease-[var(--ease-out)] starting:opacity-0"
-            style={{ translate: `calc(${index} * var(--seg-w)) 0` }}
-          />
-        )}
-        {segments.map((seg, i) => {
+        <MagnifyingGlassIcon size={17} weight="bold" className="mr-1.5 ml-1.5 shrink-0 text-ink-3 xl:hidden" />
+        {segments.map((seg) => {
           const isActive = active === seg.key;
-          const hideDivider = active !== null && (index === i || index === i - 1);
           return (
-            <button
-              key={seg.key}
-              type="button"
-              aria-expanded={isActive}
-              aria-controls={panelId}
-              onClick={(e) => open(seg.key, e.timeStamp)}
-              className={cn(
-                "relative h-full w-[var(--seg-w)] shrink-0 rounded-full pr-4 pl-6 text-left outline-offset-[-2px] transition-colors duration-150",
-                !isActive && (active ? "hover:bg-line/60" : "hover:bg-hover"),
-              )}
-            >
-              {i > 0 && (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute top-1/2 left-0 h-7 w-px -translate-y-1/2 bg-line transition-opacity duration-150",
-                    hideDivider && "opacity-0",
-                  )}
-                />
-              )}
-              <span className="relative block text-[12px] leading-4 font-semibold">{seg.label}</span>
-              <span className="relative block truncate text-[14px] leading-5 text-ink-2" title={seg.value}>
-                {seg.value}
+            <span key={seg.key} className="flex min-w-0 items-center">
+              <span aria-hidden="true" className="mx-1 hidden whitespace-nowrap text-ink-2 xl:inline">
+                {seg.lead}
               </span>
-            </button>
+              <button
+                type="button"
+                aria-expanded={isActive}
+                aria-controls={panelId}
+                aria-label={`${seg.label}: ${seg.title}`}
+                title={seg.title}
+                onClick={(e) => open(seg.key, e.timeStamp)}
+                className={cn(
+                  "press mx-0.5 flex h-9 max-w-[190px] min-w-0 items-center gap-1 rounded-[10px] px-2.5 font-semibold transition-[background-color,color] duration-150",
+                  isActive
+                    ? "bg-accent text-white"
+                    : "bg-accent-soft text-accent-ink [@media(hover:hover)]:hover:bg-[#dbe2ff]",
+                )}
+              >
+                <span className="truncate">{seg.value}</span>
+                <CaretDownIcon
+                  size={11}
+                  weight="bold"
+                  className={cn("shrink-0 transition-transform duration-200", isActive && "rotate-180")}
+                />
+              </button>
+            </span>
           );
         })}
-
-        {/* The label is revealed with clip-path (no layout): the pill never changes size. */}
-        <button
-          type="button"
-          onClick={() => {
-            setActive(null);
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-          aria-label="Show results"
-          className="press relative ml-1 size-12 shrink-0"
-        >
-          <span
-            className={cn(
-              "absolute inset-y-0 right-0 flex items-center gap-2 rounded-full bg-ink pr-[15px] pl-[18px] whitespace-nowrap text-white",
-              "transition-[clip-path] duration-300 ease-[var(--ease-out)]",
-              "[clip-path:inset(0_0_0_calc(100%_-_48px)_round_24px)]",
-              active && "xl:[clip-path:inset(0_0_0_0_round_24px)]",
-            )}
-          >
-            <span
-              className={cn(
-                "text-[15px] font-semibold transition-opacity duration-200",
-                active ? "opacity-0 xl:opacity-100" : "opacity-0",
-              )}
-            >
-              Search
-            </span>
-            <MagnifyingGlassIcon size={18} weight="bold" className="shrink-0" />
-          </span>
-        </button>
       </div>
 
       {/* Always mounted: opening is a CSS transition, never a mount + measure. */}
@@ -761,7 +752,7 @@ export function SearchPill(props: SearchProps) {
         aria-label={active ? PANEL_TITLES[active] : undefined}
         inert={!active}
         className={cn(
-          "absolute top-full left-1/2 z-10 mt-3 w-[min(720px,calc(100vw-48px))] origin-top -translate-x-1/2 rounded-[32px] bg-white shadow-[var(--shadow-sheet)]",
+          "absolute top-full left-1/2 z-10 mt-3 w-[min(720px,calc(100vw-48px))] origin-top -translate-x-1/2 rounded-3xl bg-surface shadow-[var(--shadow-sheet)]",
           "transition-[opacity,scale,visibility] duration-200 ease-[var(--ease-out)]",
           active ? "visible scale-100 opacity-100" : "invisible scale-[0.98] opacity-0",
         )}
@@ -773,7 +764,7 @@ export function SearchPill(props: SearchProps) {
           <div ref={contentRef} className="p-7">
             {everOpened && (
               <div key={active ?? "none"} className="hw-swap">
-                <h2 className="mb-5 text-[17px] font-semibold tracking-[-0.01em]">
+                <h2 className="mb-5 text-[20px] font-semibold tracking-[-0.02em]">
                   {PANEL_TITLES[active ?? "university"]}
                 </h2>
                 <Panel {...props} onAdvance={advance} />
@@ -788,7 +779,7 @@ export function SearchPill(props: SearchProps) {
         aria-hidden="true"
         data-search-dim=""
         className={cn(
-          "fixed inset-x-0 top-[var(--header-h)] bottom-0 -z-10 bg-black/20 transition-opacity duration-200",
+          "fixed inset-x-0 top-[var(--header-h)] bottom-0 -z-10 bg-[rgb(30_27_24/0.18)] transition-opacity duration-200",
           active ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
@@ -820,10 +811,12 @@ export function MobileSearch(props: SearchProps & { resultCount: number }) {
       }}
     >
       <Dialog.Trigger
-        className="press flex h-12 w-full items-center gap-3 rounded-full bg-white pr-4 pl-4 text-left shadow-[var(--shadow-pill)]"
+        className="press flex h-12 w-full items-center gap-3 rounded-[14px] bg-surface pr-4 pl-3 text-left shadow-[inset_0_0_0_1px_var(--color-line),var(--shadow-lift)]"
         aria-label="Edit search"
       >
-        <MagnifyingGlassIcon size={18} weight="bold" className="shrink-0" />
+        <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-accent-soft text-accent-ink">
+          <MagnifyingGlassIcon size={16} weight="bold" />
+        </span>
         <span className="min-w-0">
           <span className="block truncate text-[14px] leading-4 font-semibold">
             Near {universityById(criteria.university).short}
@@ -836,7 +829,7 @@ export function MobileSearch(props: SearchProps & { resultCount: number }) {
       <Dialog.Portal>
         <Dialog.Popup
           className={cn(
-            "fixed inset-0 z-50 flex flex-col bg-subtle",
+            "fixed inset-0 z-50 flex flex-col bg-canvas",
             "transition-[opacity,translate] duration-[350ms] ease-[var(--ease-drawer)]",
             "data-[ending-style]:translate-y-6 data-[ending-style]:opacity-0 data-[starting-style]:translate-y-6 data-[starting-style]:opacity-0",
           )}
@@ -844,24 +837,24 @@ export function MobileSearch(props: SearchProps & { resultCount: number }) {
           <div className="flex h-16 shrink-0 items-center px-4">
             <Dialog.Close
               aria-label="Close search"
-              className="press grid size-9 place-items-center rounded-full bg-white shadow-[var(--shadow-pill)]"
+              className="hw-btn hw-btn-quiet size-9"
             >
               <XIcon size={16} weight="bold" />
             </Dialog.Close>
-            <Dialog.Title className="ml-3 text-[16px] font-semibold">Your search</Dialog.Title>
+            <Dialog.Title className="ml-3 font-display text-[18px] font-semibold tracking-[-0.01em]">Your search</Dialog.Title>
           </div>
           <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-28">
             {SEGMENTS.map((key) => {
               const Panel = PANELS[key];
               return (
-                <section key={key} className="rounded-[28px] bg-white p-5 shadow-[var(--shadow-pill)]">
+                <section key={key} className="rounded-[var(--radius-card)] bg-surface p-5 shadow-[inset_0_0_0_1px_var(--color-line)]">
                   <h2 className="mb-4 text-[19px] font-semibold tracking-[-0.02em]">{PANEL_TITLES[key]}</h2>
                   <Panel {...props} months={1} stacked />
                 </section>
               );
             })}
           </div>
-          <div className="fixed inset-x-0 bottom-0 flex items-center justify-between border-t border-line-soft bg-white px-5 py-4">
+          <div className="fixed inset-x-0 bottom-0 flex items-center justify-between border-t border-line bg-surface px-5 py-4">
             <button
               type="button"
               className="text-[15px] font-semibold underline underline-offset-4"
@@ -878,7 +871,7 @@ export function MobileSearch(props: SearchProps & { resultCount: number }) {
             >
               Clear all
             </button>
-            <Dialog.Close className="press flex h-12 items-center rounded-xl bg-ink px-6 text-[16px] font-semibold text-white">
+            <Dialog.Close className="hw-btn hw-btn-primary h-12 px-6 text-[16px]">
               <span>
                 Show <NumberFlow value={resultCount} className="tabular" /> {resultCount === 1 ? "home" : "homes"}
               </span>

@@ -34,26 +34,40 @@ export function billsLabel(view: ListingView) {
   return view.totalComplete ? "est. bills incl." : "excl. utilities";
 }
 
-function badgeFor(view: ListingView, now: string): string | null {
-  if (view.status === "outside") {
-    const reason = outsideReason(view);
-    if (!reason) return null;
-    if (reason.key === "moveIn") return availabilityLabel(view.listing, now);
-    return reason.label;
-  }
+/** The sun-yellow tag on the photo: news worth a glance. */
+function newsFor(view: ListingView): string | null {
   if (view.priceDropped) return "Price dropped";
   if (view.isNew) return "Just listed";
-  if (view.toConfirm > 0) return `${view.toConfirm} to confirm`;
   return null;
 }
 
-/** Score badge: a small ink chip, the one place Airbnb shows its rating. */
+/** How the home sits against the search, as a tinted chip under the text. */
+function fitFor(view: ListingView, now: string): { label: string; tone: "fit" | "check" | "outside" } | null {
+  if (view.status === "outside") {
+    const reason = outsideReason(view);
+    if (!reason) return null;
+    return {
+      label: reason.key === "moveIn" ? availabilityLabel(view.listing, now) : reason.label,
+      tone: "outside",
+    };
+  }
+  if (view.toConfirm > 0) return { label: `${view.toConfirm} to confirm`, tone: "check" };
+  return { label: "Fits your search", tone: "fit" };
+}
+
+const FIT_TONE = {
+  fit: "bg-fit-soft text-fit",
+  check: "bg-check-soft text-check",
+  outside: "bg-subtle text-ink-2",
+} as const;
+
+/** Score badge: a soft blue square with the number in the display face. */
 export function ScoreChip({ value, className }: { value: number; className?: string }) {
   return (
     <span
       title="Overall score out of 10"
       className={cn(
-        "tabular inline-flex h-[22px] min-w-[30px] items-center justify-center rounded-md bg-ink px-1.5 text-[12px] font-semibold text-white",
+        "tabular inline-flex h-6 min-w-[34px] items-center justify-center rounded-[7px] bg-accent-soft px-1.5 font-display text-[13px] font-bold text-accent-ink",
         className,
       )}
     >
@@ -72,10 +86,10 @@ export function SaveHeart({ saved, size = 24 }: { saved: boolean; size?: number 
   if (saved) {
     return (
       <span
-        className="hw-pop grid place-items-center rounded-full bg-white shadow-[0_2px_8px_rgb(0_0_0/0.22)]"
+        className="hw-pop grid place-items-center rounded-full bg-surface shadow-[2px_2px_0_rgb(30_27_24/0.25)]"
         style={{ width: size + 8, height: size + 8 }}
       >
-        <HeartIcon size={size * 0.72} weight="fill" className="text-ink" />
+        <HeartIcon size={size * 0.72} weight="fill" className="text-accent" />
       </span>
     );
   }
@@ -103,7 +117,11 @@ function PhotoFrame({ listing, index, onIndexChange, onOpen, priority }: PhotoFr
   // 22 idle carousels at load or after a filter change are pure main-thread cost.
   const [live, setLive] = useState(index > 0);
   if (index > 0 && !live) setLive(true); // a photo was chosen elsewhere (detail view)
-  const [emblaRef, embla] = useEmblaCarousel({ duration: 22, startIndex: index, active: live });
+  const [emblaRef, embla] = useEmblaCarousel({
+    duration: 22,
+    startIndex: index,
+    active: live,
+  });
   const [visited, setVisited] = useState(() => new Set([index, index + 1]));
   const photos = listing.photos;
 
@@ -143,7 +161,7 @@ function PhotoFrame({ listing, index, onIndexChange, onOpen, priority }: PhotoFr
       onPointerEnter={() => setLive(true)}
       onTouchStart={() => setLive(true)}
       onFocusCapture={() => setLive(true)}
-      className="relative aspect-[20/19] overflow-hidden rounded-2xl bg-hover"
+      className="relative aspect-[4/3] overflow-hidden rounded-xl bg-hover"
     >
       <div ref={emblaRef} className="h-full cursor-pointer overflow-hidden" onClick={onOpen}>
         <div className="flex h-full touch-pan-y">
@@ -183,7 +201,7 @@ function PhotoFrame({ listing, index, onIndexChange, onOpen, priority }: PhotoFr
             tabIndex={-1}
             onClick={go(dir)}
             className={cn(
-              "press grid size-8 place-items-center rounded-full bg-white/90 shadow-[var(--shadow-pill)] transition-opacity duration-150 hover:bg-white",
+              "press grid size-8 place-items-center rounded-[9px] bg-surface/95 shadow-[var(--shadow-lift)] transition-opacity duration-150 hover:bg-surface",
               enabled ? "pointer-events-auto opacity-0 group-hover:opacity-100" : "invisible",
             )}
           >
@@ -193,7 +211,10 @@ function PhotoFrame({ listing, index, onIndexChange, onOpen, priority }: PhotoFr
       </div>
 
       {dots > 1 && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-[5px]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-[5px]"
+        >
           {Array.from({ length: dots }, (_, i) => (
             <span
               key={i}
@@ -236,63 +257,80 @@ export const ListingCard = memo(function ListingCard({
   onRestore,
 }: ListingCardProps) {
   const { listing, travel } = view;
-  const badge = badgeFor(view, now);
+  const news = newsFor(view);
+  const fit = fitFor(view, now);
   const open = useCallback(() => onOpen(listing.id), [onOpen, listing.id]);
   const setIndex = useCallback((i: number) => onPhotoIndex(listing.id, i), [onPhotoIndex, listing.id]);
-  const outside = view.status === "outside";
   const isCursor = useIsCursor(listing.id);
+  const previousTotal =
+    view.priceDropped && listing.costs.previousRent
+      ? view.total + (listing.costs.previousRent - listing.costs.rent)
+      : null;
 
   return (
     <article
       data-cursor={isCursor || undefined}
-      className="group relative"
+      className={cn(
+        "group relative flex h-full flex-col rounded-[var(--radius-card)] bg-surface p-2 shadow-[inset_0_0_0_1px_var(--color-line)]",
+        "transition-[box-shadow,translate] duration-200 ease-[var(--ease-out)]",
+        "[@media(hover:hover)]:hover:-translate-x-px [@media(hover:hover)]:hover:-translate-y-px",
+        "[@media(hover:hover)]:hover:shadow-[inset_0_0_0_1px_var(--color-ink-3),3px_3px_0_rgb(30_27_24/0.14)]",
+        "data-[cursor]:shadow-[inset_0_0_0_1.5px_var(--color-accent),3px_3px_0_var(--color-accent-deep)]",
+      )}
       onPointerEnter={(e) => {
         // While triaging, ignore cards that merely slid under a still mouse (scroll, reflow).
         if (e.pointerType === "mouse" && (cursorStore.get() === null || pointerIntent())) hoverStore.set(listing.id);
       }}
       onPointerLeave={(e) => e.pointerType === "mouse" && hoverStore.set(null)}
     >
-      <PhotoFrame listing={listing} index={photoIndex} onIndexChange={setIndex} onOpen={open} priority={priority} />
+      {/* Photo and everything that sits on it share one positioning box. */}
+      <div className="relative">
+        <PhotoFrame listing={listing} index={photoIndex} onIndexChange={setIndex} onOpen={open} priority={priority} />
 
-      {badge && (
-        <span
-          className={cn(
-            "pointer-events-none absolute top-3 left-3 rounded-full px-2.5 py-1 text-[12px] leading-4 font-semibold shadow-[var(--shadow-pill)]",
-            outside ? "bg-ink text-white" : "bg-white text-ink",
-          )}
-        >
-          {badge}
+        {news && (
+          <span className="pointer-events-none absolute top-2 left-2 rounded-lg bg-sun px-2 py-1 text-[12px] leading-4 font-semibold text-ink shadow-[2px_2px_0_rgb(30_27_24/0.2)]">
+            {news}
+          </span>
+        )}
+
+        {/* The price sits on the photo as a tag: the first thing anyone looks for. */}
+        <span className="pointer-events-none absolute bottom-2 left-2 flex items-baseline gap-1 rounded-[10px] bg-surface px-2.5 py-1 shadow-[2px_2px_0_rgb(30_27_24/0.2)]">
+          {previousTotal !== null && <s className="tabular text-[12px] text-ink-3">{formatEUR(previousTotal)}</s>}
+          <span className="tabular font-display text-[17px] leading-6 font-bold tracking-[-0.02em]">
+            {formatEUR(view.total)}
+          </span>
+          <span className="text-[12px] text-ink-2">/mo</span>
         </span>
-      )}
 
-      {onRestore ? (
-        <button
-          type="button"
-          onClick={() => onRestore(listing.id)}
-          className="press absolute top-3 right-3 flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-[13px] font-semibold shadow-[var(--shadow-pill)]"
-        >
-          <ArrowCounterClockwiseIcon size={13} weight="bold" />
-          Restore
-        </button>
-      ) : (
-        <button
-          type="button"
-          aria-pressed={saved}
-          aria-label={saved ? `Remove ${listing.title} from saved` : `Save ${listing.title}`}
-          onClick={() => onToggleSave(listing.id)}
-          className="press absolute top-2 right-2 grid size-10 place-items-center rounded-full"
-        >
-          <SaveHeart saved={saved} />
-        </button>
-      )}
+        {onRestore ? (
+          <button
+            type="button"
+            onClick={() => onRestore(listing.id)}
+            className="hw-btn hw-btn-quiet absolute top-2 right-2 h-8 gap-1.5 px-3 text-[13px]"
+          >
+            <ArrowCounterClockwiseIcon size={13} weight="bold" />
+            Restore
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-pressed={saved}
+            aria-label={saved ? `Remove ${listing.title} from saved` : `Save ${listing.title}`}
+            onClick={() => onToggleSave(listing.id)}
+            className="press absolute top-1 right-1 grid size-10 place-items-center rounded-full"
+          >
+            <SaveHeart saved={saved} />
+          </button>
+        )}
+      </div>
 
-      <div className="hw-card-text relative mt-3">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="min-w-0 truncate text-[15px] leading-5 font-semibold">
+      <div className="hw-card-text relative flex flex-1 flex-col px-2 pt-3 pb-1.5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 truncate text-[15px] leading-6 font-semibold">
             <button
               type="button"
               onClick={open}
-              className="text-left outline-none after:absolute after:inset-0 after:content-['']"
+              className="block max-w-full truncate text-left outline-none after:absolute after:inset-0 after:rounded-[var(--radius-card)] after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-accent"
             >
               {KIND_LABEL[listing.kind]} in {listing.location.neighbourhood}
             </button>
@@ -303,7 +341,7 @@ export const ListingCard = memo(function ListingCard({
           <span className="truncate">
             {listing.title} · {listing.sizeM2} m² ·
           </span>
-          <BicycleIcon size={14} weight="bold" className="shrink-0" aria-label="by bike to campus" />
+          <BicycleIcon size={14} weight="duotone" className="shrink-0 text-accent" aria-label="by bike to campus" />
           <span className="tabular shrink-0">
             {travel.approximate && "≈"}
             {travel.bike} min
@@ -312,14 +350,9 @@ export const ListingCard = memo(function ListingCard({
         <p className="truncate text-[14px] leading-5 text-ink-2">
           {availabilityLabel(listing, now)} · {termLabel(listing)}
         </p>
-        <p className="mt-1.5 text-[15px] leading-5">
-          {view.priceDropped && listing.costs.previousRent && (
-            <s className="tabular mr-1.5 text-ink-2">
-              {formatEUR(view.total + (listing.costs.previousRent - listing.costs.rent))}
-            </s>
-          )}
-          <span className="tabular font-semibold">{formatEUR(view.total)}</span> month
-          <span className="text-ink-2"> · {billsLabel(view)}</span>
+        <p className="mt-auto flex min-w-0 flex-wrap items-center gap-1.5 pt-2.5 text-[12px] leading-4 font-semibold">
+          {fit && <span className={cn("truncate rounded-md px-2 py-1", FIT_TONE[fit.tone])}>{fit.label}</span>}
+          <span className="truncate rounded-md bg-subtle px-2 py-1 font-medium text-ink-2">{billsLabel(view)}</span>
         </p>
       </div>
     </article>
