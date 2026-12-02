@@ -9,6 +9,7 @@ const publicFields = [
   'photos', 'features', 'energy_label', 'source_detail_pending', 'source_evidence_ambiguous',
   'property_details_checked', 'student_allowed', 'working_only', 'degree_restriction', 'couples_allowed',
   'pets_allowed', 'source_preferences', 'extraction_warnings', 'restrictions', 'evidence',
+  'languages_required', 'international_excluded',
 ];
 
 function select(object, keys) {

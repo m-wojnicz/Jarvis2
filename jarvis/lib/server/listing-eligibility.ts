@@ -12,6 +12,37 @@ export interface ApplicantFacts {
   evidence?: Record<string, string | undefined>;
   source_preferences?: { tenants?: number | null; occupation?: string[] };
   extraction_warnings?: string[];
+  /** Collector facts: languages the ad requires, and whether it rules out internationals. */
+  languages_required?: string[] | null;
+  international_excluded?: boolean | null;
+}
+
+/**
+ * Ads that want Dutch speakers only, in English or Dutch: "Dutch speakers only", "no internationals",
+ * "we zoeken een Nederlandstalige huisgenoot", "je moet Nederlands spreken".
+ */
+const dutchOnly = new RegExp(
+  [
+    String.raw`\b(?:only|alleen|uitsluitend)\s+(?:for\s+|voor\s+)?(?:dutch|nederlands)(?:[- ]?(?:speaking|speakers?|talige?n?|sprekende|students?|studenten))?\b`,
+    String.raw`\bdutch(?:[- ]speaking|[- ]speakers?)?\s+only\b`,
+    String.raw`\b(?:must|should|have to|need to)\s+(?:be able to\s+)?speak\s+dutch\b`,
+    String.raw`\b(?:no|geen)\s+(?:internationals?|international students?|internationale studenten|buitenlandse studenten)\b`,
+    String.raw`\b(?:internationals?|international students?)\s+(?:are\s+)?(?:not\s+(?:allowed|accepted|welcome|possible|eligible)|excluded)\b`,
+    String.raw`\bnederlandstalige?\s+(?:huisgeno(?:ot|ten)|student(?:e|en)?|kamergeno(?:ot|ten)|bewoners?|huurders?)\b`,
+    String.raw`\b(?:je|you)\s+(?:moet|must)\s+nederlands\s+spreken\b`,
+    String.raw`\bnederlands\s+(?:is\s+)?(?:een\s+)?(?:vereist|verplicht)\b`,
+  ].join("|"),
+  "i",
+);
+const internationalsWelcome =
+  /\b(?:internationals?|international students?|internationale studenten|non[- ]dutch(?: speakers?)?|english[- ]speakers?)\s+(?:are\s+)?(?:(?:very|more than|also|ook)\s+)?(?:welcome|allowed|accepted|welkom)\b|\b(?:open to|suitable for|perfect for|great for)\s+internationals?\b|\benglish[- ]speaking\s+(?:house|household|flat)\b/i;
+
+/** Can someone who doesn't speak Dutch apply? A stated exclusion wins over a welcome elsewhere. */
+export function internationalsRule(facts: ApplicantFacts, text = [...facts.restrictions ?? [], facts.body ?? ""].join("\n")): TriState {
+  if (facts.international_excluded === true) return "no";
+  if (facts.languages_required?.some((language) => /dutch|nederlands/i.test(language))) return "no";
+  if (dutchOnly.test(text)) return "no";
+  return internationalsWelcome.test(text) ? "yes" : "unknown";
 }
 
 const studentsOnly = APPLICANT_WORDING.studentsOnly;
@@ -91,6 +122,7 @@ export function listingEligibility(facts: ApplicantFacts): Eligibility {
   const textCouple = APPLICANT_WORDING.couplesYes.test(text) || APPLICANT_WORDING.couplesNo.test(text);
   const structuredPet = typeof facts.pets_allowed === "boolean" && (!textPet || /^(?:Public Kamernet|HousingAnywhere)/i.test(facts.evidence?.pets_allowed ?? ""));
   const structuredCouple = typeof facts.couples_allowed === "boolean" && !textCouple;
+  const internationals = internationalsRule(facts, text);
   return {
     tenants: degreeConflict ? { bsc: "unknown", msc: "unknown", phd: "unknown", professional: "unknown" } : {
       bsc: stated(acceptsBachelors, studentNo || postgrad || only?.bsc === false || bsc === "no"),
@@ -101,6 +133,8 @@ export function listingEligibility(facts: ApplicantFacts): Eligibility {
     couples: stated(facts.couples_allowed === true || yesCouples.test(text), facts.couples_allowed === false || capacity === 1 || singleTenant.test(text) || noCouples.test(text)),
     pets: facts.extraction_warnings?.some((warning) => /disagree on pets/i.test(warning)) ? "unknown" :
       stated(facts.pets_allowed === true || yesPets.test(text), facts.pets_allowed === false || noPets.test(text)),
+    // Only when the ad says something either way: a missing field already reads as "unknown".
+    ...(internationals === "unknown" ? {} : { internationals }),
     basis: native || structuredStudents || occupation.includes("Working") || capacity === 1 ||
       structuredCouple || structuredPet ? "structured" : "text",
   };
@@ -117,6 +151,7 @@ export function applicantRestrictions(facts: ApplicantFacts) {
     facts.working_only === true ? "Working applicants only" : null,
     facts.student_allowed === false ? "Students excluded" : null,
     facts.source_preferences?.tenants === 1 ? "1 person" : null,
+    internationalsRule(facts) === "no" ? "Dutch speakers only" : null,
     /^Public Kamernet pets allowed/i.test(facts.evidence?.pets_allowed ?? "") ? (facts.pets_allowed ? "Pets allowed" : "No pets") : null,
     ...["student_allowed", "working_only", "degree_restriction", "income_requirement", "languages_required", "age_min"]
       .map((key) => facts.evidence?.[key] ?? "")

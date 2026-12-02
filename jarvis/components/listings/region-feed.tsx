@@ -5,6 +5,7 @@ import type { Listing, SearchCriteria } from "@/lib/listings/types";
 import { usePersisted } from "@/lib/persist";
 import { universityById } from "@/lib/universities";
 import type { SyncConfig } from "@/lib/sync";
+import { Onboarding } from "@/components/onboarding/onboarding";
 import { ListingsExperience } from "./listings-experience";
 
 export interface RegionFeedPage {
@@ -51,14 +52,24 @@ export function RegionFeed({
   // A new region is a new result set: remount rather than swap every home (and map pin) in place.
   // Personal state (saved, passed, search, filters) is persisted, so nothing is lost.
   return (
-    <ListingsExperience
-      key={page.region}
-      listings={page.listings}
-      now={page.now}
-      updatedAt={page.updatedAt}
-      collecting={page.collecting}
-      initialSearch={initialSearch}
-      sync={sync}
-    />
+    <>
+      <ListingsExperience
+        key={page.region}
+        listings={page.listings}
+        now={page.now}
+        updatedAt={page.updatedAt}
+        collecting={page.collecting}
+        initialSearch={initialSearch}
+        sync={sync}
+      />
+      {/* Above the region key, so picking a university in another city doesn't restart it. */}
+      <Onboarding
+        listings={page.listings}
+        now={page.now}
+        initialSearch={initialSearch}
+        loading={!pages[region]}
+        collecting={page.collecting}
+      />
+    </>
   );
 }

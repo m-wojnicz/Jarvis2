@@ -631,6 +631,7 @@ function EligibilitySection({ listing }: { listing: Listing }) {
         ))}
         <TriBadge label="Couples" value={e.couples} />
         <TriBadge label="Pets" value={e.pets} />
+        {e.internationals && e.internationals !== "unknown" && <TriBadge label="Non-Dutch speakers" value={e.internationals} />}
       </ul>
       {listing.restrictions.length > 0 && (
         <p className="mt-4 text-[14px] text-ink-2">The ad says: {listing.restrictions.join(" · ")}</p>

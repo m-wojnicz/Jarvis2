@@ -505,3 +505,59 @@ html[data-triage] .hw-card article[data-cursor] {
   content-visibility: auto;
   contain-intrinsic-size: auto 360px;
 }
+
+/* ------------------------------------------------------------------ */
+/* Onboarding (components/onboarding). The inline script in app/layout */
+/* marks <html data-hw-onboarding> before paint for first-time visitors */
+/* so the feed never flashes before the welcome screen. If scripts fail */
+/* the page reveals itself after a few seconds.                         */
+/* ------------------------------------------------------------------ */
+
+html[data-hw-onboarding] body > :not(.hw-onboarding) {
+  visibility: hidden;
+  animation: hw-ob-reveal 0s 6s forwards;
+}
+@keyframes hw-ob-reveal {
+  to {
+    visibility: visible;
+  }
+}
+
+.hw-onboarding {
+  animation: hw-fade-in 240ms var(--ease-out) both;
+}
+.hw-onboarding[data-leaving] {
+  animation: hw-fade-out 260ms var(--ease-out) both;
+  pointer-events: none;
+}
+
+@keyframes hw-ob-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes hw-ob-in-back {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+/* Headline pieces step in one after another; the rest of the screen follows as a block. */
+.hw-ob-step > :not(.hw-ob-item):not(:has(.hw-ob-item)),
+.hw-ob-item {
+  animation: hw-ob-in 520ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 3) * 55ms);
+}
+.hw-ob-step[data-direction="back"] > :not(.hw-ob-item):not(:has(.hw-ob-item)),
+.hw-ob-step[data-direction="back"] .hw-ob-item {
+  animation-name: hw-ob-in-back;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-ob-step > *,
+  .hw-ob-item {
+    animation-name: hw-fade-in !important;
+    animation-delay: 0s !important;
+  }
+}

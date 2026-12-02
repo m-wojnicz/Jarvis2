@@ -118,6 +118,11 @@ export interface Eligibility {
   tenants: Record<TenantKind, TriState>;
   couples: TriState;
   pets: TriState;
+  /**
+   * Whether people who don't speak Dutch can apply. "no" = Dutch speakers only / no internationals.
+   * Optional: older stored listings and the mock data predate it (treated as "unknown").
+   */
+  internationals?: TriState;
   /** structured = the source has a field for it; text = parsed from the description. */
   basis: "structured" | "text";
 }

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
+import { ONBOARDING_SCRIPT } from "@/components/onboarding/script";
 import "./globals.css";
 
 const figtree = Figtree({
@@ -20,7 +21,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${figtree.variable} h-full antialiased`}>
+    // The onboarding script may mark <html> before hydration (see components/onboarding).
+    <html lang="en" className={`${figtree.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: ONBOARDING_SCRIPT }} />
+      </head>
       <body className="min-h-full">{children}</body>
     </html>
   );

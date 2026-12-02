@@ -259,6 +259,12 @@ export function FiltersPanel({
         <div className="-my-1">
           <Toggle label="Moving in as a couple" checked={filters.couples} onChange={(v) => set("couples", v)} />
           <Toggle label="Bringing a pet" checked={filters.pets} onChange={(v) => set("pets", v)} />
+          <Toggle
+            label="I don't speak Dutch"
+            description="Hides ads for Dutch speakers only."
+            checked={filters.nonDutch === true}
+            onChange={(v) => set("nonDutch", v)}
+          />
         </div>
       </Section>
 
